@@ -95,7 +95,7 @@ public static partial class Grouping
 
     /// <summary>
     /// The weapons made with the item, by forging or by upgrading another weapon into them, in the order given and
-    /// each class's own order. The ways are worded as a weapon's Material List words them. Raising a weapon's level
+    /// each class's own order. The ways are worded as a weapon's Cost rows word them. Raising a weapon's level
     /// is not making it, and material points name a category, not an item, so neither counts.
     /// </summary>
     public static IReadOnlyList<WeaponUse> WeaponsUsing(IEnumerable<WeaponClass> classes, string item)
