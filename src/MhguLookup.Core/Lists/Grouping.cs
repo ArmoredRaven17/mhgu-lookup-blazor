@@ -66,25 +66,14 @@ public static partial class Grouping
     }
 
     /// <summary>
-    /// The columns a monster's weapons are shown in, each the rarities it holds, rising. Rarities are set side by side
-    /// only to compare weapons of one type, so a rarity joins the column before it unless a type comes in both.
+    /// A monster's weapons as a row per type, each the type's versions by rarity, rising: the first the monster has,
+    /// then the next. Two of a type at one rarity are the same step, so they stay together.
     /// </summary>
-    public static IReadOnlyList<IReadOnlyList<int>> RarityColumns(IReadOnlyList<EquipmentWeapon> weapons)
-    {
-        var columns = new List<List<int>>();
-        var types = new HashSet<string>();                                  // the types in the last column
-        foreach (var rarity in weapons.GroupBy(w => w.Rarity).OrderBy(g => g.Key))
-        {
-            if (columns.Count == 0 || rarity.Any(w => types.Contains(w.Cls)))
-            {
-                columns.Add([]);
-                types.Clear();
-            }
-            columns[^1].Add(rarity.Key);
-            types.UnionWith(rarity.Select(w => w.Cls));
-        }
-        return columns;
-    }
+    public static IReadOnlyList<IReadOnlyList<IReadOnlyList<EquipmentWeapon>>> WeaponRows(IReadOnlyList<EquipmentWeapon> weapons) =>
+        weapons.GroupBy(w => w.Cls)
+            .Select(type => (IReadOnlyList<IReadOnlyList<EquipmentWeapon>>)type.GroupBy(w => w.Rarity).OrderBy(g => g.Key)
+                .Select(g => (IReadOnlyList<EquipmentWeapon>)g.ToList()).ToList())
+            .ToList();
 
     /// <summary>An armor set an item is used to forge, and how many of the item each of those pieces takes.</summary>
     public sealed record ArmorUse(ArmorSet Set, IReadOnlyList<Amount> Pieces);

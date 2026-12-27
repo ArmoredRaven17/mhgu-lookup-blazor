@@ -59,10 +59,11 @@
             .Select(a => Cell(a is null ? [] : [ArmorLink(a)]))
             .ToList());
 
-        // Weapons: a row per weapon type, its rarities side by side.
-        var columns = Grouping.RarityColumns(Equipment.Weapons);
-        _weapons = new("Weapons", columns.Count, Equipment.Weapons.GroupBy(w => w.Cls)
-            .SelectMany(type => columns.Select(c => Cell(type.Where(w => c.Contains(w.Rarity)).Select(WeaponLink))))
+        // Weapons: a row per weapon type, its first version in the first column and the next ones after it.
+        var rows = Grouping.WeaponRows(Equipment.Weapons);
+        var columns = rows.Select(r => r.Count).DefaultIfEmpty().Max();
+        _weapons = new("Weapons", columns, rows
+            .SelectMany(r => Enumerable.Range(0, columns).Select(i => Cell(i < r.Count ? r[i].Select(WeaponLink) : [])))
             .ToList());
     }
 
