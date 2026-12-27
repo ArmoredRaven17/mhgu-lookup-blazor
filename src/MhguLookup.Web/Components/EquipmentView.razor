@@ -59,16 +59,11 @@
             .Select(a => Cell(a is null ? [] : [ArmorLink(a)]))
             .ToList());
 
-        // Weapons: a row per weapon type and a column per rarity. When no type comes in more than one rarity there is
-        // nothing to set side by side, so they are a single list.
-        var types = Equipment.Weapons.GroupBy(w => w.Cls).ToList();
-        var rarities = types.Any(t => t.Select(w => w.Rarity).Distinct().Count() > 1)
-            ? Equipment.Weapons.Select(w => w.Rarity).Distinct().Order().ToList() : [];
-        _weapons = rarities.Count == 0
-            ? new("Weapons", 1, Equipment.Weapons.Select(w => Cell([WeaponLink(w)])).ToList())
-            : new("Weapons", rarities.Count, types
-                .SelectMany(t => rarities.Select(r => Cell(t.Where(w => w.Rarity == r).Select(WeaponLink))))
-                .ToList());
+        // Weapons: a row per weapon type, its rarities side by side.
+        var columns = Grouping.RarityColumns(Equipment.Weapons);
+        _weapons = new("Weapons", columns.Count, Equipment.Weapons.GroupBy(w => w.Cls)
+            .SelectMany(type => columns.Select(c => Cell(type.Where(w => c.Contains(w.Rarity)).Select(WeaponLink))))
+            .ToList());
     }
 
     private static IReadOnlyList<Link> Cell(IEnumerable<Link> links) => links.ToList();

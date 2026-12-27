@@ -123,6 +123,25 @@ public class AllDataTests
         Assert.Contains(Grouping.ArmorRows(equipment["em058_00"].Armor), r => r is { Blademaster.Name: "Tempest", Gunner.Name: "Welkin" });
     }
 
+    [Theory]
+    [InlineData("em043_00", "6 | 7")]               // Deviljho: most types come in both
+    [InlineData("em008_00", "1 2 4")]               // Yian Kut-Ku: no type comes in two
+    [InlineData("em014_00", "1 4 | 8")]             // Velocidrome: only its Sword & Shield, at 1 and 8
+    public void A_monsters_weapon_rarities_share_a_column_unless_a_type_comes_in_both(string id, string columns)
+    {
+        var equipment = DataFiles.Load("equipment.json", Ctx.DictionaryStringMonsterEquipment);
+        Assert.Equal(columns, string.Join(" | ", Grouping.RarityColumns(equipment[id].Weapons).Select(c => string.Join(' ', c))));
+    }
+
+    [Fact]
+    public void A_small_monster_has_the_weapons_made_with_its_own_materials()
+    {
+        var genprey = DataFiles.Load("equipment.json", Ctx.DictionaryStringMonsterEquipment)["ems010_00"].Weapons;
+        Assert.Contains(genprey, w => w.Name == "Vicello Nulo (G)");        // Genprey Fang, but a Bnahabra Scrap back
+        Assert.Contains(genprey, w => w.Name == "Viper Bite");
+        Assert.DoesNotContain(genprey, w => w.Name == "Devil Masher");      // the Gendrome's head
+    }
+
     [Fact]
     public void Armor_recipes_leave_out_the_scraps_forging_gives_back()
     {
