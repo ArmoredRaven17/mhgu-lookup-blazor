@@ -14,14 +14,14 @@
 
     @if (_foughtIn.Count > 0)
     {
-        <Section Title="Quests">
+        <Section Panel Title="Quests">
             <MonsterQuests Quests="_foughtIn" MonsterId="@m.Id" />
         </Section>
     }
 
     @if (m.Hz is { } hz)
     {
-        <Section Title="Hit Zones">
+        <Section Panel Title="Hit Zones">
             <div class="scroll-x">
                 <table class="tbl">
                     <thead>
@@ -52,7 +52,7 @@
 
         @if (hz.Parts.Count > 0)
         {
-            <Section Title="Parts">
+            <Section Panel Title="Parts">
                 <table class="tbl">
                     <thead>
                         <tr>
@@ -96,7 +96,7 @@
         }
     }
 
-    <Section Title="Notes">
+    <Section Panel Title="Notes">
         <NotesBox Target="@(new NoteTarget(Type, m.Id, m.Name, m.Class.Length > 0 ? m.Class : "Monster", path))" />
     </Section>
 </div>
