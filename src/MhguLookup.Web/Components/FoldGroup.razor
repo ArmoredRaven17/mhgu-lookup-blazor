@@ -1,0 +1,27 @@
+@* Fold panels of which only one is open at a time: opening one closes the last. The open one is remembered by
+   title, so the next monster opens on the same section, or on its first when it lacks that one. *@
+@inject UiSettings Settings
+
+<CascadingValue Value="this" IsFixed="true">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    /// <summary>What the open panel is remembered under.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    /// <summary>The titles of the panels in the group, in order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Titles { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    public bool IsOpen(string title)
+    {
+        var chosen = Settings.OpenPanel(Name);
+        return title == (chosen == "" || Titles.Contains(chosen) ? chosen : Titles.FirstOrDefault());
+    }
+
+    public void Toggle(string title)
+    {
+        Settings.SetOpenPanel(Name, IsOpen(title) ? "" : title);
+        StateHasChanged();
+    }
+}

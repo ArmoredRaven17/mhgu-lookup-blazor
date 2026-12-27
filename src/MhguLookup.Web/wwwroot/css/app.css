@@ -208,6 +208,8 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
   .fold-head:hover { filter: brightness(1.15); }
 }
 .fold-body { padding: 12px 14px; overflow-x: auto; }
+.fold-body > .fold { margin-bottom: 8px; }
+.fold-body > .fold:last-child { margin-bottom: 0; }
 
 .bookmark-button {
   background: none; border: none; cursor: pointer; padding: 0 6px 2px;

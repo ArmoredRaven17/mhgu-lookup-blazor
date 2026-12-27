@@ -1,16 +1,17 @@
-@* A detail section in its own panel. Its header bar opens and closes it, and the choice is remembered by title,
-   so a section closed on one monster stays closed on the next. *@
+@* A detail section in its own panel, opened and closed by its header bar. Inside a FoldGroup only one panel is open
+   at a time; on its own a panel starts open, and closing it is remembered by title. *@
 @inject UiSettings Settings
+@inject IJSRuntime JS
 
-@{ var closed = Settings.PanelClosed(Title); }
+@{ var open = IsOpen; }
 <div class="fold">
-    <h3>
-        <button type="button" class="fold-head" aria-expanded="@(closed ? "false" : "true")" @onclick="() => Settings.TogglePanel(Title)">
+    <h3 @ref="_head">
+        <button type="button" class="fold-head" aria-expanded="@(open ? "true" : "false")" @onclick="Toggle">
             <span>@Title</span>
-            <span class="fold-mark" aria-hidden="true">@(closed ? "▸" : "▾")</span>
+            <span class="fold-mark" aria-hidden="true">@(open ? "▾" : "▸")</span>
         </button>
     </h3>
-    <div class="fold-body" hidden="@closed">
+    <div class="fold-body" hidden="@(!open)">
         @ChildContent
     </div>
 </div>
@@ -18,4 +19,25 @@
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [CascadingParameter] private FoldGroup? Group { get; set; }
+
+    private ElementReference _head;
+    private bool _justOpened;
+
+    private bool IsOpen => Group?.IsOpen(Title) ?? !Settings.PanelClosed(Title);
+
+    private void Toggle()
+    {
+        if (Group is null) { Settings.TogglePanel(Title); return; }
+        Group.Toggle(Title);
+        _justOpened = IsOpen;
+    }
+
+    // Closing a long panel above this one can leave its header off the top of the page.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!_justOpened) return;
+        _justOpened = false;
+        ((IJSInProcessRuntime)JS).InvokeVoid("mhgu.keepInView", _head);
+    }
 }

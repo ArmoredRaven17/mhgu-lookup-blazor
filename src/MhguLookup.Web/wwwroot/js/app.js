@@ -10,6 +10,11 @@ window.mhgu = {
     document.getElementById(id)?.scrollIntoView({ block: 'start' })
   },
 
+  // Scrolls only when the element is out of sight.
+  keepInView(el) {
+    el.scrollIntoView({ block: 'nearest' })
+  },
+
   // Touch devices can leave a just-tapped nav link focused after navigating, which reads as "still selected".
   blurNav() {
     const el = document.activeElement
