@@ -47,6 +47,24 @@ public static partial class Grouping
             .OrderBy(q => IndexOf(QuestCategories, q.Category)).ThenBy(q => q.Level).ThenBy(q => q.Order)
             .ToList();
 
+    /// <summary>
+    /// A monster's armor as rows of [Blademaster, Gunner]. The game lists a set's Gunner version after its Blademaster
+    /// one, with the same rarity and gender, though the names can differ (Tempest, Welkin). A piece both can wear has
+    /// no other version, so it is alone in its row.
+    /// </summary>
+    public static IReadOnlyList<(EquipmentArmor? Blademaster, EquipmentArmor? Gunner)> ArmorRows(IReadOnlyList<EquipmentArmor> armor)
+    {
+        var rows = new List<(EquipmentArmor? Blademaster, EquipmentArmor? Gunner)>();
+        foreach (var a in armor)
+        {
+            var open = a.Class != "Gunner" ? -1
+                : rows.FindIndex(r => r.Gunner is null && r.Blademaster is { Class: "Blademaster" } b && b.Rarity == a.Rarity && b.Gender == a.Gender);
+            if (open >= 0) rows[open] = (rows[open].Blademaster, a);
+            else rows.Add(a.Class == "Gunner" ? (null, a) : (a, null));
+        }
+        return rows;
+    }
+
     /// <summary>An armor set an item is used to forge, and how many of the item each of those pieces takes.</summary>
     public sealed record ArmorUse(ArmorSet Set, IReadOnlyList<Amount> Pieces);
 

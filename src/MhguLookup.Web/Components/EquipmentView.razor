@@ -4,31 +4,34 @@
 @inject UiSettings Settings
 
 @{
-    var tabs = new[] { (Name: "Armor", Links: _armor), (Name: "Weapons", Links: _weapons) }.Where(t => t.Links.Count > 0).ToList();
+    var tabs = new[] { _armor, _weapons }.Where(t => t.Cells.Count > 0).ToList();
     var chosen = Settings.OpenPanel(Key);
-    var open = tabs.FirstOrDefault(t => t.Name == chosen, tabs[0]);
+    var open = tabs.FirstOrDefault(t => t.Name == chosen) ?? tabs[0];
 }
 <div class="tab-row" role="tablist">
     @foreach (var t in tabs)
     {
-        var name = t.Name;
-        var active = name == open.Name;
-        <button type="button" role="tab" class="tab @(active ? "active" : "")" aria-selected="@(active ? "true" : "false")"
-                @onclick="() => Settings.SetOpenPanel(Key, name)">@name</button>
+        <button type="button" role="tab" class="tab @(t == open ? "active" : "")" aria-selected="@(t == open ? "true" : "false")"
+                @onclick="() => Settings.SetOpenPanel(Key, t.Name)">@t.Name</button>
     }
 </div>
-<div class="equip-grid" role="tabpanel">
-    @foreach (var l in open.Links)
+<div class="equip-grid" role="tabpanel" style="--columns: @open.Columns">
+    @foreach (var cell in open.Cells)
     {
-        <div @key="l.Path">
-            <span class="item-name">
-                @if (l.Icon is { } src)
-                {
-                    <img src="@src" alt="" class="icon-18" />
-                }
-                <a href="@l.Path" class="fs-13">@l.Name</a>
-            </span>
-            <div class="text-muted fs-11">@l.Sub</div>
+        <div>
+            @foreach (var l in cell)
+            {
+                <div @key="l.Path">
+                    <span class="item-name">
+                        @if (l.Icon is { } src)
+                        {
+                            <img src="@src" alt="" class="icon-18" />
+                        }
+                        <a href="@l.Path" class="fs-13">@l.Name</a>
+                    </span>
+                    <div class="text-muted fs-11">@l.Sub</div>
+                </div>
+            }
         </div>
     }
 </div>
@@ -38,18 +41,41 @@
 
     private sealed record Link(string Path, string Name, string? Icon, string Sub);
 
+    /// <summary>A tab's grid, a cell at a time, row by row. An empty cell keeps the columns in line.</summary>
+    private sealed record Tab(string Name, int Columns, IReadOnlyList<IReadOnlyList<Link>> Cells);
+
     [Parameter, EditorRequired] public MonsterEquipment Equipment { get; set; } = null!;
     /// <summary>The weapon classes' names, by id.</summary>
     [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> ClassNames { get; set; } = null!;
 
-    private IReadOnlyList<Link> _armor = [];
-    private IReadOnlyList<Link> _weapons = [];
+    private Tab _armor = null!;
+    private Tab _weapons = null!;
 
     protected override void OnParametersSet()
     {
-        _armor = Equipment.Armor.Select(a => new Link($"armor/{a.Id}", a.Name, Icons.Armor("Chest", a.Rarity),
-            $"Rarity {a.Rarity} · {a.Class}{(a.Gender != "Both" ? $" · {a.Gender}" : "")}")).ToList();
-        _weapons = Equipment.Weapons.Select(w => new Link($"weapons/{w.Cls}/{w.Row}", w.Name, Icons.Weapon(w.Cls, w.Rarity),
-            $"{ClassNames.GetValueOrDefault(w.Cls, w.Cls)} · Rarity {w.Rarity}")).ToList();
+        // Armor: a row per set, Blademaster then Gunner.
+        _armor = new("Armor", 2, Grouping.ArmorRows(Equipment.Armor)
+            .SelectMany(r => new[] { r.Blademaster, r.Gunner })
+            .Select(a => Cell(a is null ? [] : [ArmorLink(a)]))
+            .ToList());
+
+        // Weapons: a row per weapon type and a column per rarity. When no type comes in more than one rarity there is
+        // nothing to set side by side, so they are a single list.
+        var types = Equipment.Weapons.GroupBy(w => w.Cls).ToList();
+        var rarities = types.Any(t => t.Select(w => w.Rarity).Distinct().Count() > 1)
+            ? Equipment.Weapons.Select(w => w.Rarity).Distinct().Order().ToList() : [];
+        _weapons = rarities.Count == 0
+            ? new("Weapons", 1, Equipment.Weapons.Select(w => Cell([WeaponLink(w)])).ToList())
+            : new("Weapons", rarities.Count, types
+                .SelectMany(t => rarities.Select(r => Cell(t.Where(w => w.Rarity == r).Select(WeaponLink))))
+                .ToList());
     }
+
+    private static IReadOnlyList<Link> Cell(IEnumerable<Link> links) => links.ToList();
+
+    private Link ArmorLink(EquipmentArmor a) => new($"armor/{a.Id}", a.Name, Icons.Armor("Chest", a.Rarity),
+        $"Rarity {a.Rarity} · {a.Class}{(a.Gender != "Both" ? $" · {a.Gender}" : "")}");
+
+    private Link WeaponLink(EquipmentWeapon w) => new($"weapons/{w.Cls}/{w.Row}", w.Name, Icons.Weapon(w.Cls, w.Rarity),
+        $"{ClassNames.GetValueOrDefault(w.Cls, w.Cls)} · Rarity {w.Rarity}");
 }

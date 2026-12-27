@@ -1,3 +1,4 @@
+using MhguLookup.Core.Lists;
 using MhguLookup.Core.Models;
 
 namespace MhguLookup.Core.Tests;
@@ -104,6 +105,22 @@ public class AllDataTests
         Assert.Contains(rathian.Weapons, w => w.Name == "Valkyrie Blade");
         Assert.Contains(equipment["em001_02"].Armor, a => a.Name == "Golden");
         Assert.Contains(equipment["em001_04"].Weapons, w => w.Name == "Royal Blade");
+    }
+
+    [Fact]
+    public void Every_monsters_armor_pairs_each_Blademaster_set_with_its_Gunner_version()
+    {
+        var equipment = DataFiles.Load("equipment.json", Ctx.DictionaryStringMonsterEquipment);
+        Assert.All(equipment.Values, e =>
+        {
+            var rows = Grouping.ArmorRows(e.Armor);
+            Assert.Equal(e.Armor.Count, rows.Sum(r => (r.Blademaster is null ? 0 : 1) + (r.Gunner is null ? 0 : 1)));
+            Assert.All(rows, r => Assert.True(r.Gunner is not null && r.Blademaster is not null || r.Blademaster?.Class == "Both"));
+        });
+        var shagaru = Grouping.ArmorRows(equipment["em072_00"].Armor);     // the men's and women's versions alternate
+        Assert.Equal(("Arc", "Arc"), (shagaru[0].Blademaster!.Name, shagaru[0].Gunner!.Name));
+        Assert.Equal(("Storge", "Storge"), (shagaru[1].Blademaster!.Name, shagaru[1].Gunner!.Name));
+        Assert.Contains(Grouping.ArmorRows(equipment["em058_00"].Armor), r => r is { Blademaster.Name: "Tempest", Gunner.Name: "Welkin" });
     }
 
     [Fact]
