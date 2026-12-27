@@ -151,14 +151,14 @@ public class GroupingTests
     [Fact]
     public void An_item_finds_the_weapons_made_with_it_by_forging_or_upgrading_not_levelling()
     {
-        WeaponLevel Level(int lv, params Material[] cost) => new(lv, 0, 0, 0, 0, null, null, null, null, null, null, null, null, cost);
+        WeaponLevel Level(int lv, params Material[] cost) => new(lv, 0, 0, 0, 0, null, null, null, null, null, null, null, null, cost, null);
         Weapon Make(int row, TreeLink? from, IReadOnlyList<ForgeRecipe>? create, params WeaponLevel[] levels) =>
             new(row, $"Sword {row}", [], 1, 0, null, null, null, null, create, from, [], levels);
         Material Iron(int n) => new("Iron Ore", n, false);
         var cls = new WeaponClass("w00", "Great Sword",
         [
-            Make(1, null, [new(1, [Iron(2)]), new(3, [Iron(5)])], Level(1), Level(2, Iron(9))),
-            Make(2, new(1, 4), [new(1, [new("Bone", 1, false)])], Level(1, Iron(3))),
+            Make(1, null, [new(1, 0, [Iron(2)]), new(3, 0, [Iron(5)])], Level(1), Level(2, Iron(9))),
+            Make(2, new(1, 4), [new(1, 0, [new("Bone", 1, false)])], Level(1, Iron(3))),
             Make(3, new(1, 2), null, Level(1, new Material("Iron Ore", 4, true)), Level(2, Iron(1))),
         ]);
         var uses = Grouping.WeaponsUsing([cls], "Iron Ore");

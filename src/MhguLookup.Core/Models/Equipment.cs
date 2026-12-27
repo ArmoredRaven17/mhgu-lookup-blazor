@@ -31,11 +31,13 @@ public sealed record Weapon(
 /// <summary>A name the weapon takes from level <see cref="From"/> on, with the game's text for it.</summary>
 public sealed record WeaponForm(string Name, string Text, int From);
 
-public sealed record ForgeRecipe(int Level, IReadOnlyList<Material> Mats);
+public sealed record ForgeRecipe(int Level, int Zenny, IReadOnlyList<Material> Mats);
 
 /// <summary>A link in the upgrade tree: a weapon's row and the level the upgrade happens at.</summary>
 public sealed record TreeLink(int Row, int Level);
 
+/// <param name="Cost">The materials for the level: at level 1, for upgrading into the weapon.</param>
+/// <param name="Zenny">What that costs in zenny.</param>
 public sealed record WeaponLevel(
     int Lv,
     int Raw,
@@ -50,7 +52,8 @@ public sealed record WeaponLevel(
     IReadOnlyList<string>? Notes,
     BowStats? Bow,
     GunStats? Gun,
-    IReadOnlyList<Material>? Cost)
+    IReadOnlyList<Material>? Cost,
+    int? Zenny)
 {
     /// <summary>The row of the sharpness table this level's gauge comes from.</summary>
     public int SharpRow => Sharp![0];

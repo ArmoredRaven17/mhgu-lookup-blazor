@@ -31,6 +31,26 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Weapon_costs_have_their_zenny()
+    {
+        var weapons = DataFiles.WeaponClassFiles().ToDictionary(f => f, f => DataFiles.Load(f, Ctx.WeaponClass).Weapons);
+        foreach (var w in weapons.Values.SelectMany(c => c))
+        {
+            Assert.All(w.Create ?? [], c => Assert.True(c.Zenny > 0, w.Name));
+            Assert.All(w.Levels.Where(l => l.Lv > 1 || w.From is not null), l => Assert.True(l.Zenny > 0, w.Name));
+        }
+
+        Weapon Find(string name) => weapons.Values.SelectMany(c => c).Single(w => w.Name == name);
+        // Base price 12,000: 1.5 times that to forge, the price itself to upgrade into it, twice the level's to forge it later.
+        var carapace = Find("Carapace Sword");
+        Assert.Equal([18000, 72000], carapace.Create!.Select(c => c.Zenny));
+        Assert.Equal([12000, 24000, 36000, 51600, 67200, 82800], carapace.Levels.Select(l => l.Zenny!.Value));
+        // Base price 850, with the raised rate from level 6 and the last three levels at three times the price.
+        Assert.Equal([1700, 2550, 3400, 4250, 12750, 13600, 14450, 17000, 19550, 22100],
+            Find("Petrified Blade").Levels.Skip(1).Select(l => l.Zenny!.Value));
+    }
+
+    [Fact]
     public void Gun_and_bow_rows_read_positionally()
     {
         var lbg = DataFiles.Load("weapons/w06.json", Ctx.WeaponClass);

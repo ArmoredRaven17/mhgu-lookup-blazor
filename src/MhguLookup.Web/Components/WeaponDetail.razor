@@ -113,7 +113,7 @@
                         @foreach (var l in w.Levels)
                         {
                             var lv = l.Lv;
-                            var forge = w.Create?.FirstOrDefault(c => c.Level == lv)?.Mats;
+                            var forge = w.Create?.FirstOrDefault(c => c.Level == lv);
                             var upgradedFrom = lv == 1 ? from : null;
                             <tr @key="lv" class="tbl-row clickable @(lv == _lv ? "selected-row" : "")" @onclick="() => _lv = lv">
                                 <td class="tbl-cell">@l.Lv</td>
@@ -126,7 +126,7 @@
                                         {
                                             <div class="text-muted">Forge</div>
                                         }
-                                        <Materials List Mats="forge" />
+                                        <Materials List Mats="forge.Mats" Zenny="forge.Zenny" />
                                     }
                                     @if (upgradedFrom is not null)
                                     {
@@ -141,7 +141,7 @@
                                     }
                                     @if (forge is null || upgradedFrom is not null || lv > 1)
                                     {
-                                        <Materials List Mats="@(l.Cost ?? [])" />
+                                        <Materials List Mats="@(l.Cost ?? [])" Zenny="l.Zenny" />
                                     }
                                 </td>
                             </tr>

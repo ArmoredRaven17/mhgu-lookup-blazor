@@ -1,5 +1,5 @@
 @* A material list: "Iron Ore ×3", or "Ore materials 4 pts" for a material-point cost.
-   List puts one material per line instead of a comma-separated run. *@
+   List puts one material per line instead of a comma-separated run, then the zenny when it is given. *@
 
 @if (Mats.Count == 0)
 {
@@ -11,6 +11,10 @@ else if (List)
         @foreach (var m in Mats)
         {
             <div style="white-space: nowrap">@One(m)</div>
+        }
+        @if (Zenny is { } zenny)
+        {
+            <div>@(Format.N(zenny))z</div>
         }
     </div>
 }
@@ -31,6 +35,7 @@ else
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<Material> Mats { get; set; } = [];
     [Parameter] public bool List { get; set; }
+    [Parameter] public int? Zenny { get; set; }
 
     private static RenderFragment One(Material m) => m.IsPoints
         ? @<text>@m.Name materials <span class="text-muted">@m.Qty pts</span></text>
