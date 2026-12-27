@@ -1,0 +1,43 @@
+@* The armor an item is used to forge: each set links to its page, with the pieces that take the item and how many. *@
+@inject Icons Icons
+
+<table class="tbl" style="width: 100%">
+    <tbody>
+        @foreach (var u in _all ? Uses : Uses.Take(ShortList))
+        {
+            var s = u.Set;
+            <tr @key="s.Id" class="tbl-row">
+                <td class="tbl-cell" style="vertical-align: top; width: 45%">
+                    <span class="item-name">
+                        @if (Icons.Armor("Chest", s.Rarity) is { } src)
+                        {
+                            <img src="@src" alt="" class="icon-18" />
+                        }
+                        <a href="armor/@s.Id">@s.Name</a>
+                    </span>
+                    <div class="text-muted fs-11">@($"Rarity {s.Rarity} · {s.Class}{(s.Gender != "Both" ? $" · {s.Gender}" : "")}")</div>
+                </td>
+                <td class="tbl-cell fs-12" style="vertical-align: top">
+                    @foreach (var p in u.Pieces)
+                    {
+                        <div>@p.Name <span class="text-muted">×@p.Qty</span></div>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+@if (Uses.Count > ShortList)
+{
+    <button class="chip fs-12" style="margin-top: 4px" @onclick="() => _all = !_all">
+        @(_all ? "Show fewer" : $"Show all {Uses.Count}")
+    </button>
+}
+
+@code {
+    private const int ShortList = 12;
+
+    [Parameter, EditorRequired] public IReadOnlyList<Grouping.ArmorUse> Uses { get; set; } = [];
+
+    private bool _all;
+}

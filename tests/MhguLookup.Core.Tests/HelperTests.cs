@@ -131,6 +131,24 @@ public class GroupingTests
     }
 
     [Fact]
+    public void An_item_finds_the_armor_forged_with_it_not_points_or_upgrades()
+    {
+        ArmorPiece Piece(string name, params Material[] mats) => new("Head", name, "", 0, [], mats);
+        ArmorSet Set(int id, IReadOnlyList<Material> upgrade, params ArmorPiece[] pieces) =>
+            new(id, $"Set {id}", 1, id, false, "Both", "Both", 0, [], [], pieces, [upgrade]);
+        ArmorSet[] sets =
+        [
+            Set(1, [], Piece("Helm", new Material("Iron Ore", 2, false)), Piece("Mail", new Material("Bone", 1, false)),
+                Piece("Greaves", new Material("Iron Ore", 3, false))),
+            Set(2, [new Material("Iron Ore", 1, false)], Piece("Cap", new Material("Iron Ore", 4, true))),
+            Set(3, [], Piece("Hood") with { Create = null }),
+        ];
+        var use = Assert.Single(Grouping.ArmorUsing(sets, "Iron Ore"));
+        Assert.Equal(1, use.Set.Id);
+        Assert.Equal([new Amount("Helm", 2), new Amount("Greaves", 3)], use.Pieces);
+    }
+
+    [Fact]
     public void A_monsters_quests_come_in_category_then_level_order()
     {
         Quest[] quests =

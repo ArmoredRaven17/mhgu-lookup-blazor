@@ -47,6 +47,21 @@ public static partial class Grouping
             .OrderBy(q => IndexOf(QuestCategories, q.Category)).ThenBy(q => q.Level).ThenBy(q => q.Order)
             .ToList();
 
+    /// <summary>An armor set an item is used to forge, and how many of the item each of those pieces takes.</summary>
+    public sealed record ArmorUse(ArmorSet Set, IReadOnlyList<Amount> Pieces);
+
+    /// <summary>
+    /// The armor sets with a piece whose forging recipe uses the item, in the order given (the game's own). A
+    /// material-point cost names a category, not an item, and upgrade costs are not forging, so neither counts.
+    /// </summary>
+    public static IReadOnlyList<ArmorUse> ArmorUsing(IEnumerable<ArmorSet> sets, string item) =>
+        sets.Select(s => new ArmorUse(s, s.Pieces
+                .Select(p => new Amount(p.Name, (p.Create ?? []).Where(m => !m.IsPoints && m.Name == item).Sum(m => m.Qty)))
+                .Where(p => p.Qty > 0)
+                .ToList()))
+            .Where(u => u.Pieces.Count > 0)
+            .ToList();
+
     [GeneratedRegex(" (I|II|III)$")]
     private static partial Regex TierSuffix();
 
