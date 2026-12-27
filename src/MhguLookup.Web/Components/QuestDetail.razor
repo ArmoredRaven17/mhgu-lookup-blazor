@@ -1,4 +1,5 @@
 @* A quest: its objective, conditions, rewards, monsters and the client's summary, all in the game's words. *@
+@inject LookupData Data
 
 @{
     var q = Quest;
@@ -30,7 +31,11 @@
                 <Row Label="Time">@q.Time min.</Row>
                 <Row Label="Fee">@(Format.N(q.Fee))z</Row>
                 <Row Label="Reward">
-                    @(Format.N(q.Reward))z@if (q.Hrp > 0) { <span class="text-muted"> · @q.Hrp HRP</span> }
+                    @(Format.N(q.Reward))z
+                    @if (q.Hrp > 0)
+                    {
+                        <span class="text-muted">· @q.Hrp HRP</span>
+                    }
                 </Row>
                 <Row Label="Requirements">@(q.Requirements.Count > 0 ? string.Join(", ", q.Requirements) : "None")</Row>
                 @if (q.Monsters.Count > 0)
@@ -56,6 +61,24 @@
         </table>
     </Section>
 
+    @if (_rewards.Count > 0)
+    {
+        <Section Title="Quest Rewards">
+            <div class="flex-wrap-top">
+                @foreach (var (label, lists) in _rewards)
+                {
+                    <div @key="label">
+                        <div class="sub-heading">@label</div>
+                        @foreach (var rows in lists)
+                        {
+                            <div style="margin-bottom: 6px"><RewardTable Rows="rows" /></div>
+                        }
+                    </div>
+                }
+            </div>
+        </Section>
+    }
+
     <Section Title="Summary">
         <GameTextView Text="@q.Desc" Class="fs-14" />
     </Section>
@@ -70,4 +93,32 @@
 
     [Parameter, EditorRequired] public Quest Quest { get; set; } = null!;
     [Parameter] public string? TargetIcon { get; set; }
+
+    private IReadOnlyList<(string Label, IReadOnlyList<IReadOnlyList<RewardRow>> Lists)> _rewards = [];
+
+    // The quests file names its items, so their links fill in once the item list has loaded.
+    protected override async Task OnInitializedAsync()
+    {
+        FindRewards(new Dictionary<string, int>());
+        try { FindRewards((await Data.Items()).ToDictionary(i => i.Name, i => i.Id)); }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
+    }
+
+    // Named as an item's "How to obtain" names them. A guaranteed item comes first in its table, at 100%.
+    private void FindRewards(IReadOnlyDictionary<string, int> ids)
+    {
+        RewardRow Row(string name, int qty, int percent) => new(ids.GetValueOrDefault(name), name, qty, percent);
+        _rewards = (Quest.Rewards ?? [])
+            .Select(r => (
+                r.Slot == "Sub" ? "Subquest reward" : $"Reward {r.Slot}",
+                (IReadOnlyList<IReadOnlyList<RewardRow>>)r.PlainLists
+                    .Select((items, i) => (IReadOnlyList<RewardRow>)
+                    [
+                        .. i == 0 && r.Guaranteed is { } g ? [Row(g.Name, g.Qty, 100)] : Array.Empty<RewardRow>(),
+                        .. items.Select(x => Row(x.Name, x.Qty, x.Percent)),
+                    ])
+                    .ToList()))
+            .Where(r => r.Item2.Count > 0)
+            .ToList();
+    }
 }

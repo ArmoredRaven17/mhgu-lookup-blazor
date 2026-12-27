@@ -1,0 +1,30 @@
+@* A reward list: each item with its quantity and chance, linked to its page when its id is known. *@
+
+<table class="tbl fs-13">
+    <tbody>
+        @foreach (var row in Rows)
+        {
+            <tr class="tbl-row">
+                <td class="tbl-cell" style="white-space: nowrap">
+                    @if (row.ItemId > 0)
+                    {
+                        <a href="items/@row.ItemId"><ItemName Name="@row.Name" Id="row.ItemId" /></a>
+                    }
+                    else
+                    {
+                        <ItemName Name="@row.Name" />
+                    }
+                    @if (row.Qty > 1)
+                    {
+                        <span class="text-muted"> ×@row.Qty</span>
+                    }
+                </td>
+                <td class="tbl-cell" style="text-align: right">@(row.Percent)%</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RewardRow> Rows { get; set; } = [];
+}

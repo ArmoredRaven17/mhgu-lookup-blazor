@@ -83,7 +83,38 @@ public sealed record Quest(
     int SubReward,
     int SubHrp,
     IReadOnlyList<string> Requirements,
-    IReadOnlyList<QuestMonster> Monsters);
+    IReadOnlyList<QuestMonster> Monsters,
+    IReadOnlyList<QuestReward>? Rewards = null);
+
+/// <summary>One of a quest's reward tables. It holds one list of items or several, each with the game's own flag.</summary>
+/// <param name="Slot">A, B, C, D or Sub.</param>
+/// <param name="Flag">When <see cref="Items"/> applies: see tools/build_quests.py in MHGU LookUp.</param>
+/// <param name="Guaranteed">The item the first pick always gives; the other picks are rolled.</param>
+/// <param name="More">The table's further lists.</param>
+public sealed record QuestReward(
+    string Slot,
+    int Flag,
+    IReadOnlyList<ChanceItem> Items,
+    Amount? Guaranteed,
+    IReadOnlyList<QuestRewardList>? More)
+{
+    /// <summary>A list the quest always gives one item from.</summary>
+    private const int Always = 3;
+
+    /// <summary>A list that replaces the table's first one in some states of the quest.</summary>
+    private const int Alternate = 4;
+
+    /// <summary>
+    /// The lists that can be shown without saying when they apply: a table's only list, every list that is always
+    /// given, or the list an alternate would replace. A table whose lists each have a condition has none.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<ChanceItem>> PlainLists =>
+        More is null || More.All(m => m.Flag == Alternate) ? [Items]
+        : Flag == Always && More.All(m => m.Flag == Always) ? [Items, .. More.Select(m => m.Items)]
+        : [];
+}
+
+public sealed record QuestRewardList(int Flag, IReadOnlyList<ChanceItem> Items);
 
 /// <summary>A quest's main target: a monster, or an item to deliver.</summary>
 public sealed record QuestTarget(string? Monster, int? Item);

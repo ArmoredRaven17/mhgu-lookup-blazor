@@ -96,6 +96,20 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Quest_rewards_read_with_every_list_that_always_applies()
+    {
+        var quests = DataFiles.Load("quests.json", Ctx.ListQuest).ToDictionary(q => q.Id);
+        Assert.All(quests.Values, q => Assert.Contains(q.Rewards!, r => r.Slot == "A" && r.PlainLists.Count == 1));
+        QuestReward Table(int quest, string slot) => quests[quest].Rewards!.Single(r => r.Slot == slot);
+
+        Assert.Equal(new Amount("Sushifish", 1), Table(310, "A").Guaranteed);
+        Assert.Equal(new ChanceItem("Pin Tuna", 2, 22), Table(310, "A").PlainLists[0][3]);
+        Assert.Equal([1, 2, 3, 1], Table(40111, "C").PlainLists.Select(l => l.Count));   // four rewards, each its own list
+        Assert.Single(Table(633, "A").PlainLists);                                       // the alternate list is left out
+        Assert.Empty(Table(407, "C").PlainLists);                                        // each list has a condition
+    }
+
+    [Fact]
     public void Item_sources_read_with_and_without_a_chance()
     {
         var sources = DataFiles.Load("sources.json", Ctx.DictionaryStringListItemSource);

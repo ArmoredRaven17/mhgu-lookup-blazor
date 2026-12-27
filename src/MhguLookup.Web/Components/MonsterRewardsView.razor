@@ -12,7 +12,7 @@
                     <div class="sub-heading">@label</div>
                     @if (lists.Count == 1)
                     {
-                        @Rows(lists[0].Rows)
+                        <RewardTable Rows="lists[0].Rows" />
                     }
                     else
                     {
@@ -20,7 +20,7 @@
                         {
                             <div style="margin-bottom: 6px">
                                 <div class="text-muted fs-12" style="margin-bottom: 2px">@l.Levels</div>
-                                @Rows(l.Rows)
+                                <RewardTable Rows="l.Rows" />
                             </div>
                         }
                     }
@@ -35,7 +35,7 @@
                     {
                         <div style="margin-bottom: 6px">
                             <div class="text-muted fs-12" style="margin-bottom: 2px">@(b.Levels is not null && bands > 1 ? $"{b.Name} — {b.Levels}" : b.Name)</div>
-                            @Rows(b.Rows)
+                            <RewardTable Rows="b.Rows" />
                         </div>
                     }
                 </div>
@@ -66,18 +66,4 @@
         _breaks = brk.All(b => b.Name is not null) && (brk.Select(b => b.Band).Distinct().Count() == 1 || brk.All(b => b.Levels is not null))
             ? brk : [];
     }
-
-    private static RenderFragment Rows(IReadOnlyList<RewardRow> rows) => @<table class="tbl fs-13">
-        <tbody>
-            @foreach (var row in rows)
-            {
-                <tr class="tbl-row">
-                    <td class="tbl-cell" style="white-space: nowrap">
-                        <a href="items/@row.ItemId"><ItemName Name="@row.Name" Id="row.ItemId" /></a>@if (row.Qty > 1) { <span class="text-muted"> ×@row.Qty</span> }
-                    </td>
-                    <td class="tbl-cell" style="text-align: right">@(row.Percent)%</td>
-                </tr>
-            }
-        </tbody>
-    </table>;
 }
