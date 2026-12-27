@@ -4,7 +4,7 @@
 
 @if (_shown.Count > 0 || _breaks.Count > 0)
 {
-    <Section Panel Title="@Rank">
+    <FoldPanel Title="@Rank">
         <div class="flex-wrap-top">
             @foreach (var (label, lists) in _shown)
             {
@@ -41,7 +41,7 @@
                 </div>
             }
         </div>
-    </Section>
+    </FoldPanel>
 }
 
 @code {

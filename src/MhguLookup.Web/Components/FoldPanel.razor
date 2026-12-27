@@ -1,0 +1,21 @@
+@* A detail section in its own panel. Its header bar opens and closes it, and the choice is remembered by title,
+   so a section closed on one monster stays closed on the next. *@
+@inject UiSettings Settings
+
+@{ var closed = Settings.PanelClosed(Title); }
+<div class="fold">
+    <h3>
+        <button type="button" class="fold-head" aria-expanded="@(closed ? "false" : "true")" @onclick="() => Settings.TogglePanel(Title)">
+            <span>@Title</span>
+            <span class="fold-mark" aria-hidden="true">@(closed ? "▸" : "▾")</span>
+        </button>
+    </h3>
+    <div class="fold-body" hidden="@closed">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

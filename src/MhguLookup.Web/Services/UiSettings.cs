@@ -15,6 +15,7 @@ public sealed class UiSettings(LocalStore store, IJSRuntime js)
     private const string AccentKey = "accent";
     private const string TextScaleKey = "text-scale";
     private const string CollapsedKey = "section-collapsed";
+    private const string PanelClosedKey = "panel-closed-";
     private const string WidthsKey = "section-widths";
 
     /// <summary>Raised when a setting that affects layout changes, so every open component can re-render.</summary>
@@ -80,6 +81,11 @@ public sealed class UiSettings(LocalStore store, IJSRuntime js)
         store.Set(CollapsedKey, ListCollapsed ? "false" : "true");
         Changed?.Invoke();
     }
+
+    /// <summary>Whether the user closed the detail panel with this title. Panels start open.</summary>
+    public bool PanelClosed(string title) => store.Get(PanelClosedKey + title) == "true";
+
+    public void TogglePanel(string title) => store.Set(PanelClosedKey + title, PanelClosed(title) ? "false" : "true");
 
     /// <summary>
     /// A width the user dragged the list panel to. Widths are keyed by each page's base width,
