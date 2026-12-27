@@ -84,6 +84,37 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Each_monsters_equipment_reads_and_names_real_pieces()
+    {
+        var equipment = DataFiles.Load("equipment.json", Ctx.DictionaryStringMonsterEquipment);
+        var monsters = DataFiles.Load("monsters.json", Ctx.MonsterData).Monsters.Select(m => m.Id).ToHashSet();
+        var armor = DataFiles.Load("armor.json", Ctx.ListArmorSet).ToDictionary(s => s.Id);
+        var weapons = DataFiles.WeaponClassFiles().Select(f => DataFiles.Load(f, Ctx.WeaponClass))
+            .SelectMany(c => c.Weapons.Select(w => (c.Id, w.Row, w.Name))).ToHashSet();
+        Assert.All(equipment, e =>
+        {
+            Assert.Contains(e.Key, monsters);
+            Assert.All(e.Value.Armor, a => Assert.Equal(armor[a.Id].Name, a.Name));
+            Assert.All(e.Value.Weapons, w => Assert.Contains((w.Cls, w.Row, w.Name), weapons));
+        });
+
+        var rathian = equipment["em001_00"];
+        Assert.Contains(rathian.Armor, a => a.Name == "Rathian GX");        // its key material is an Accolade, not hers
+        Assert.DoesNotContain(rathian.Armor, a => a.Name is "Dreadqueen" or "Golden" or "Cheerful");
+        Assert.Contains(rathian.Weapons, w => w.Name == "Valkyrie Blade");
+        Assert.Contains(equipment["em001_02"].Armor, a => a.Name == "Golden");
+        Assert.Contains(equipment["em001_04"].Weapons, w => w.Name == "Royal Blade");
+    }
+
+    [Fact]
+    public void Armor_recipes_leave_out_the_scraps_forging_gives_back()
+    {
+        var sets = DataFiles.Load("armor.json", Ctx.ListArmorSet);
+        Assert.DoesNotContain(sets.SelectMany(s => s.Pieces).SelectMany(p => p.Create ?? []), m => m.Name.Split(' ').Any(w => w.TrimEnd('+') == "Scrap"));
+        Assert.Contains(sets.SelectMany(s => s.Pieces).SelectMany(p => p.Create ?? []), m => m.IsPoints);
+    }
+
+    [Fact]
     public void Quests_read_with_each_bosss_stats()
     {
         var quests = DataFiles.Load("quests.json", Ctx.ListQuest);

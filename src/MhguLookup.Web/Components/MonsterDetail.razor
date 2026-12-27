@@ -1,4 +1,4 @@
-@* A monster: the quests it is fought in, its hit zones, parts, and carves and drops by rank. *@
+@* A monster: the quests it is fought in, its hit zones, parts, carves and drops by rank, and the equipment made from it. *@
 @inject LookupData Data
 @inject Icons Icons
 
@@ -96,6 +96,13 @@
                 }
             }
         }
+
+        @if (_equipment is { } equipment)
+        {
+            <FoldPanel Title="Equipment">
+                <EquipmentView Equipment="equipment" ClassNames="_classNames" />
+            </FoldPanel>
+        }
     </FoldGroup>
 
     <FoldPanel Title="Notes">
@@ -118,8 +125,11 @@
 
     private IReadOnlyList<Quest> _foughtIn = [];
     private bool _questsRead;
+    private MonsterEquipment? _equipment;
+    private IReadOnlyDictionary<string, string> _classNames = new Dictionary<string, string>();
+    private bool _equipmentRead;
 
-    // The Quests panel counts until the quests are read, so another panel does not open and then close again.
+    // The Quests and Equipment panels count until their files are read, so another panel does not open and then close.
     private List<string> Titles()
     {
         List<string> titles = [];
@@ -130,11 +140,26 @@
             if (hz.Parts.Count > 0) titles.Add("Parts");
         }
         if (Monster.Rewards is { } rewards) titles.AddRange(Ranks.Where(rewards.ContainsKey));
+        if (!_equipmentRead || _equipment is not null) titles.Add("Equipment");
         return titles;
     }
 
+    protected override Task OnInitializedAsync() => Task.WhenAll(ReadEquipment(), ReadQuests());
+
+    private async Task ReadEquipment()
+    {
+        try
+        {
+            _classNames = (await Data.WeaponIndex()).Classes.ToDictionary(c => c.Id, c => c.Name);
+            _equipment = (await Data.Equipment()).GetValueOrDefault(Monster.Id);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
+        _equipmentRead = true;
+        StateHasChanged();
+    }
+
     // Every quest with the monster in a boss slot. The quests file is large, so it fills in after the rest.
-    protected override async Task OnInitializedAsync()
+    private async Task ReadQuests()
     {
         try { _foughtIn = Grouping.QuestsWith(await Data.Quests(), Monster.Id); }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }

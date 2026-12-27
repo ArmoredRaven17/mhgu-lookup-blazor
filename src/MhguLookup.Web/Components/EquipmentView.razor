@@ -1,0 +1,55 @@
+@* A monster's equipment: an Armor tab and a Weapons tab, each piece a link to its page. A tab with nothing in it is
+   left out. The open tab is remembered, so the next monster shows the same one. *@
+@inject Icons Icons
+@inject UiSettings Settings
+
+@{
+    var tabs = new[] { (Name: "Armor", Links: _armor), (Name: "Weapons", Links: _weapons) }.Where(t => t.Links.Count > 0).ToList();
+    var chosen = Settings.OpenPanel(Key);
+    var open = tabs.FirstOrDefault(t => t.Name == chosen, tabs[0]);
+}
+<div class="tab-row" role="tablist">
+    @foreach (var t in tabs)
+    {
+        var name = t.Name;
+        var active = name == open.Name;
+        <button type="button" role="tab" class="tab @(active ? "active" : "")" aria-selected="@(active ? "true" : "false")"
+                @onclick="() => Settings.SetOpenPanel(Key, name)">@name</button>
+    }
+</div>
+<div class="equip-grid" role="tabpanel">
+    @foreach (var l in open.Links)
+    {
+        <div @key="l.Path">
+            <span class="item-name">
+                @if (l.Icon is { } src)
+                {
+                    <img src="@src" alt="" class="icon-18" />
+                }
+                <a href="@l.Path" class="fs-13">@l.Name</a>
+            </span>
+            <div class="text-muted fs-11">@l.Sub</div>
+        </div>
+    }
+</div>
+
+@code {
+    private const string Key = "monster-equipment";
+
+    private sealed record Link(string Path, string Name, string? Icon, string Sub);
+
+    [Parameter, EditorRequired] public MonsterEquipment Equipment { get; set; } = null!;
+    /// <summary>The weapon classes' names, by id.</summary>
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> ClassNames { get; set; } = null!;
+
+    private IReadOnlyList<Link> _armor = [];
+    private IReadOnlyList<Link> _weapons = [];
+
+    protected override void OnParametersSet()
+    {
+        _armor = Equipment.Armor.Select(a => new Link($"armor/{a.Id}", a.Name, Icons.Armor("Chest", a.Rarity),
+            $"Rarity {a.Rarity} · {a.Class}{(a.Gender != "Both" ? $" · {a.Gender}" : "")}")).ToList();
+        _weapons = Equipment.Weapons.Select(w => new Link($"weapons/{w.Cls}/{w.Row}", w.Name, Icons.Weapon(w.Cls, w.Rarity),
+            $"{ClassNames.GetValueOrDefault(w.Cls, w.Cls)} · Rarity {w.Rarity}")).ToList();
+    }
+}

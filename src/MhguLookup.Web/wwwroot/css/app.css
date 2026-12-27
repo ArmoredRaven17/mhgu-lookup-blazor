@@ -315,6 +315,14 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
   color: var(--text); padding: 2px 8px; cursor: pointer;
 }
 .chip.active { border-color: var(--accent); color: var(--accent); background: var(--header-bg); }
+.tab-row { display: flex; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+.tab {
+  background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--text); padding: 5px 12px; cursor: pointer; font-size: calc(13px * var(--text-scale));
+}
+.tab.active { background: var(--header-bg); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.equip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(190px * var(--text-scale)), 1fr)); gap: 8px 14px; }
 .sub-heading { font-weight: 600; margin-bottom: 4px; font-size: calc(12px * var(--text-scale)); }
 .flex-wrap-top { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .scroll-x { overflow-x: auto; }

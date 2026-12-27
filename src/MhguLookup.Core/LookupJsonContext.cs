@@ -21,6 +21,7 @@ namespace MhguLookup.Core;
 [JsonSerializable(typeof(List<ArmorSet>))]
 [JsonSerializable(typeof(List<Decoration>))]
 [JsonSerializable(typeof(MonsterData))]
+[JsonSerializable(typeof(Dictionary<string, MonsterEquipment>))]
 [JsonSerializable(typeof(List<Quest>))]
 [JsonSerializable(typeof(QuestStats))]
 [JsonSerializable(typeof(List<GatherMap>))]

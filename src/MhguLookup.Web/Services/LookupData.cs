@@ -25,6 +25,7 @@ public sealed class LookupData(HttpClient http)
     public Task<List<ArmorSet>> Armor() => Load("armor.json", Ctx.ListArmorSet);
     public Task<List<Decoration>> Decorations() => Load("decorations.json", Ctx.ListDecoration);
     public Task<MonsterData> Monsters() => Load("monsters.json", Ctx.MonsterData);
+    public Task<Dictionary<string, MonsterEquipment>> Equipment() => Load("equipment.json", Ctx.DictionaryStringMonsterEquipment);
     public Task<List<Quest>> Quests() => Load("quests.json", Ctx.ListQuest);
     public Task<List<GatherMap>> Gathering() => Load("gathering.json", Ctx.ListGatherMap);
     public Task<Dictionary<string, List<ItemSource>>> Sources() => Load("sources.json", Ctx.DictionaryStringListItemSource);
