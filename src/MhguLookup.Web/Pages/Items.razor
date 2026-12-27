@@ -8,16 +8,21 @@
           Placeholder="Search items…" EmptyText="@(Error ?? "Select an item from the list.")">
     @if (Selected is { } item)
     {
+        if (!_ready)
+        {
+            <p class="detail-empty">Loading…</p>
+            return;
+        }
         var id = item.Id.ToString();
         var path = $"items/{id}";
-        <div style="max-width: 760px">
+        <div @key="id" style="max-width: 900px">
             <DetailHeader Title="@item.Name" Icon="@Icons.ItemById(item.Id)">
                 <BookmarkButton Bookmark="new Bookmark(Type, id, item.Name, path)" />
             </DetailHeader>
-            <Section Title="In-Game Description">
+            <FoldPanel Title="In-Game Description">
                 <GameTextView Text="@item.Desc" Class="fs-14" />
-            </Section>
-            <Section Title="Item">
+            </FoldPanel>
+            <FoldPanel Title="Item">
                 <p class="fs-13">
                     @if (item.Buy is { } buy)
                     {
@@ -25,25 +30,27 @@
                     }
                     Sell @(Format.N(item.Sell))z · Carry up to @item.Carry
                 </p>
-            </Section>
-            <Section Title="How to obtain">
-                <ItemSources @key="id" Sources="@(_sources?.GetValueOrDefault(id) ?? [])" Loaded="_sources is not null" />
-            </Section>
-            @if (_armor.Count > 0)
-            {
-                <Section Title="Armor">
-                    <ItemUses @key="id" Uses="_armor" />
-                </Section>
-            }
-            @if (_weapons.Count > 0)
-            {
-                <Section Title="Weapons">
-                    <ItemUses @key="id" Uses="_weapons" />
-                </Section>
-            }
-            <Section Title="Notes">
+            </FoldPanel>
+            <FoldGroup Name="items" Titles="Titles()">
+                <FoldPanel Title="How to obtain">
+                    <ItemSources Sources="@_sources.GetValueOrDefault(id, [])" />
+                </FoldPanel>
+                @if (_armor.Count > 0)
+                {
+                    <FoldPanel Title="Armor">
+                        <ItemUses Uses="_armor" />
+                    </FoldPanel>
+                }
+                @if (_weapons.Count > 0)
+                {
+                    <FoldPanel Title="Weapons">
+                        <ItemUses Uses="_weapons" />
+                    </FoldPanel>
+                }
+            </FoldGroup>
+            <FoldPanel Title="Notes">
                 <NotesBox Target="new NoteTarget(Type, id, item.Name, Category, path)" />
-            </Section>
+            </FoldPanel>
         </div>
     }
 </ListPage>
@@ -56,60 +63,63 @@
 
     private IReadOnlyList<Item> _items = [];
     private IReadOnlyList<ListEntry> _entries = [];
-    private Dictionary<string, List<ItemSource>>? _sources;
-
-    private IReadOnlyList<ArmorSet>? _sets;
-    private IReadOnlyList<WeaponClass>? _classes;
+    private bool _ready;       // the first reads are done, so items can show
+    private bool _loaded;      // every file was read
+    private Dictionary<string, List<ItemSource>> _sources = [];
+    private IReadOnlyList<ArmorSet> _sets = [];
+    private IReadOnlyList<WeaponClass> _classes = [];
     private IReadOnlyList<ItemUses.Use> _armor = [];
     private IReadOnlyList<ItemUses.Use> _weapons = [];
 
     private Item? Selected => _items.FirstOrDefault(i => i.Id.ToString() == Id);
 
-    protected override async Task OnInitializedAsync()
+    // The panels in the group the open item has.
+    private List<string> Titles()
     {
-        // The game has no item categories, so the items are listed in its own item table order, with no groups.
-        await LoadAsync(async () =>
-        {
-            _items = (await Data.Items()).OrderBy(i => i.Id).ToList();
-            _entries = _items.Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id))).ToList();
-        });
-        // The sources file is the largest (about 4 MB), so the list shows first and the sources fill in after.
-        StateHasChanged();
-        try { _sources = await Data.Sources(); }
-        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); _sources = []; }
+        List<string> titles = ["How to obtain"];
+        if (_armor.Count > 0) titles.Add("Armor");
+        if (_weapons.Count > 0) titles.Add("Weapons");
+        return titles;
     }
 
-    // The armor and weapon files are large too, so they are only fetched once an item is open.
+    // The game has no item categories, so the items are listed in its own item table order, with no groups.
+    protected override Task OnInitializedAsync() => LoadAsync(async () =>
+    {
+        _items = (await Data.Items()).OrderBy(i => i.Id).ToList();
+        _entries = _items.Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id))).ToList();
+    });
+
+    // The sources, armor and weapon files are large, so they are only fetched once an item is open. Nothing of the item
+    // shows until all are in, so no section appears late and moves the others.
     protected override async Task OnParametersSetAsync()
     {
         if (Id is null) return;
         FindUses();
-        try
-        {
-            if (_sets is null)
-            {
-                _sets = await Data.Armor();
-                FindUses();
-                StateHasChanged();
-            }
-            if (_classes is null)
-            {
-                var index = await Data.WeaponIndex();
-                _classes = await Task.WhenAll(index.Classes.Select(c => Data.WeaponClass(c.Id)));
-                FindUses();
-            }
-        }
-        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
+        if (_loaded) return;
+        // One that failed is tried again on the next item.
+        _loaded = (await Task.WhenAll(
+            Read(async () => _sources = await Data.Sources()),
+            Read(async () => _sets = await Data.Armor()),
+            Read(async () => _classes = await Task.WhenAll((await Data.WeaponIndex()).Classes.Select(c => Data.WeaponClass(c.Id)))))).All(read => read);
+        FindUses();
+        _ready = true;
     }
 
-    // What the open item makes, from the files loaded so far.
+    // A file that cannot be read leaves its section empty; the rest of the page still shows.
+    private static async Task<bool> Read(Func<Task> read)
+    {
+        try { await read(); return true; }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); return false; }
+    }
+
+    // What the open item makes.
     private void FindUses()
     {
         if (Selected is not { } item) return;
-        _armor = Grouping.ArmorUsing(_sets ?? [], item.Name).Select(u => new ItemUses.Use(
+        _armor = Grouping.ArmorUsing(_sets, item.Name).Select(u => new ItemUses.Use(
             $"armor/{u.Set.Id}", u.Set.Name, Icons.Armor("Chest", u.Set.Rarity),
             $"Rarity {u.Set.Rarity} · {u.Set.Class}{(u.Set.Gender != "Both" ? $" · {u.Set.Gender}" : "")}", u.Pieces)).ToList();
-        _weapons = Grouping.WeaponsUsing(_classes ?? [], item.Name).Select(u => new ItemUses.Use(
+        _weapons = Grouping.WeaponsUsing(_classes, item.Name).Select(u => new ItemUses.Use(
             $"weapons/{u.Class.Id}/{u.Weapon.Row}", u.Weapon.Name, Icons.Weapon(u.Class.Id, u.Weapon.Rarity),
             $"{u.Class.Name} · Rarity {u.Weapon.Rarity}", u.Ways)).ToList();
     }

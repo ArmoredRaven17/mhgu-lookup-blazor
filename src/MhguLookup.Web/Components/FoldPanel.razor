@@ -7,7 +7,13 @@
 <div class="fold">
     <h3 @ref="_head">
         <button type="button" class="fold-head" aria-expanded="@(open ? "true" : "false")" @onclick="Toggle">
-            <span>@Title</span>
+            <span>
+                @Title
+                @if (Count is { } n)
+                {
+                    <span class="text-muted" style="font-weight: 400">@($" · {n}")</span>
+                }
+            </span>
             <span class="fold-mark" aria-hidden="true">@(open ? "▾" : "▸")</span>
         </button>
     </h3>
@@ -18,6 +24,8 @@
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>How many entries the panel holds, shown after its title.</summary>
+    [Parameter] public int? Count { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [CascadingParameter] private FoldGroup? Group { get; set; }
 
