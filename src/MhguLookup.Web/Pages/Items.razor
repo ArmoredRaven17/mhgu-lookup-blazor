@@ -32,7 +32,13 @@
             @if (_armor.Count > 0)
             {
                 <Section Title="Armor">
-                    <ItemArmor @key="id" Uses="_armor" />
+                    <ItemUses @key="id" Uses="_armor" />
+                </Section>
+            }
+            @if (_weapons.Count > 0)
+            {
+                <Section Title="Weapons">
+                    <ItemUses @key="id" Uses="_weapons" />
                 </Section>
             }
             <Section Title="Notes">
@@ -53,8 +59,9 @@
     private Dictionary<string, List<ItemSource>>? _sources;
 
     private IReadOnlyList<ArmorSet>? _sets;
-    private IReadOnlyList<Grouping.ArmorUse> _armor = [];
-    private string? _armorFor;
+    private IReadOnlyList<WeaponClass>? _classes;
+    private IReadOnlyList<ItemUses.Use> _armor = [];
+    private IReadOnlyList<ItemUses.Use> _weapons = [];
 
     private Item? Selected => _items.FirstOrDefault(i => i.Id.ToString() == Id);
 
@@ -72,22 +79,38 @@
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); _sources = []; }
     }
 
-    // armor.json is large too, so it is only fetched once an item is open.
+    // The armor and weapon files are large too, so they are only fetched once an item is open.
     protected override async Task OnParametersSetAsync()
     {
         if (Id is null) return;
-        if (_sets is null)
+        FindUses();
+        try
         {
-            try { _sets = await Data.Armor(); }
-            catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
+            if (_sets is null)
+            {
+                _sets = await Data.Armor();
+                FindUses();
+                StateHasChanged();
+            }
+            if (_classes is null)
+            {
+                var index = await Data.WeaponIndex();
+                _classes = await Task.WhenAll(index.Classes.Select(c => Data.WeaponClass(c.Id)));
+                FindUses();
+            }
         }
-        FindArmor();
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
     }
 
-    private void FindArmor()
+    // What the open item makes, from the files loaded so far.
+    private void FindUses()
     {
-        if (_sets is null || Selected is not { } item || _armorFor == Id) return;
-        _armorFor = Id;
-        _armor = Grouping.ArmorUsing(_sets, item.Name);
+        if (Selected is not { } item) return;
+        _armor = Grouping.ArmorUsing(_sets ?? [], item.Name).Select(u => new ItemUses.Use(
+            $"armor/{u.Set.Id}", u.Set.Name, Icons.Armor("Chest", u.Set.Rarity),
+            $"Rarity {u.Set.Rarity} · {u.Set.Class}{(u.Set.Gender != "Both" ? $" · {u.Set.Gender}" : "")}", u.Pieces)).ToList();
+        _weapons = Grouping.WeaponsUsing(_classes ?? [], item.Name).Select(u => new ItemUses.Use(
+            $"weapons/{u.Class.Id}/{u.Weapon.Row}", u.Weapon.Name, Icons.Weapon(u.Class.Id, u.Weapon.Rarity),
+            $"{u.Class.Name} · Rarity {u.Weapon.Rarity}", u.Ways)).ToList();
     }
 }

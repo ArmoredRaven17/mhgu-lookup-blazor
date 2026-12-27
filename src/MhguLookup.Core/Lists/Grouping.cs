@@ -62,6 +62,39 @@ public static partial class Grouping
             .Where(u => u.Pieces.Count > 0)
             .ToList();
 
+    /// <summary>A weapon an item is used to make: each way to make it that takes the item, and how many it takes.</summary>
+    public sealed record WeaponUse(WeaponClass Class, Weapon Weapon, IReadOnlyList<Amount> Ways);
+
+    /// <summary>
+    /// The weapons made with the item, by forging or by upgrading another weapon into them, in the order given and
+    /// each class's own order. The ways are worded as a weapon's Material List words them. Raising a weapon's level
+    /// is not making it, and material points name a category, not an item, so neither counts.
+    /// </summary>
+    public static IReadOnlyList<WeaponUse> WeaponsUsing(IEnumerable<WeaponClass> classes, string item)
+    {
+        var uses = new List<WeaponUse>();
+        foreach (var cls in classes)
+        {
+            foreach (var w in cls.Weapons)
+            {
+                var ways = new List<Amount>();
+                foreach (var c in w.Create ?? [])
+                {
+                    if (Quantity(c.Mats) is > 0 and var n) ways.Add(new(c.Level == 1 ? "Forge" : $"Forge at Lv {c.Level}", n));
+                }
+                if (w.From is { } from && Quantity(w.Levels[0].Cost ?? []) is > 0 and var up)
+                {
+                    var name = cls.Weapons.FirstOrDefault(x => x.Row == from.Row)?.Name ?? $"#{from.Row}";
+                    ways.Add(new($"Upgrade from {name} at Lv {from.Level}", up));
+                }
+                if (ways.Count > 0) uses.Add(new(cls, w, ways));
+            }
+        }
+        return uses;
+
+        int Quantity(IReadOnlyList<Material> mats) => mats.Where(m => !m.IsPoints && m.Name == item).Sum(m => m.Qty);
+    }
+
     [GeneratedRegex(" (I|II|III)$")]
     private static partial Regex TierSuffix();
 

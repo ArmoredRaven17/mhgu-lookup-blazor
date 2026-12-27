@@ -149,6 +149,25 @@ public class GroupingTests
     }
 
     [Fact]
+    public void An_item_finds_the_weapons_made_with_it_by_forging_or_upgrading_not_levelling()
+    {
+        WeaponLevel Level(int lv, params Material[] cost) => new(lv, 0, 0, 0, 0, null, null, null, null, null, null, null, null, cost);
+        Weapon Make(int row, TreeLink? from, IReadOnlyList<ForgeRecipe>? create, params WeaponLevel[] levels) =>
+            new(row, $"Sword {row}", [], 1, 0, null, null, null, null, create, from, [], levels);
+        Material Iron(int n) => new("Iron Ore", n, false);
+        var cls = new WeaponClass("w00", "Great Sword",
+        [
+            Make(1, null, [new(1, [Iron(2)]), new(3, [Iron(5)])], Level(1), Level(2, Iron(9))),
+            Make(2, new(1, 4), [new(1, [new("Bone", 1, false)])], Level(1, Iron(3))),
+            Make(3, new(1, 2), null, Level(1, new Material("Iron Ore", 4, true)), Level(2, Iron(1))),
+        ]);
+        var uses = Grouping.WeaponsUsing([cls], "Iron Ore");
+        Assert.Equal([1, 2], uses.Select(u => u.Weapon.Row));
+        Assert.Equal([new Amount("Forge", 2), new Amount("Forge at Lv 3", 5)], uses[0].Ways);
+        Assert.Equal([new Amount("Upgrade from Sword 1 at Lv 4", 3)], uses[1].Ways);
+    }
+
+    [Fact]
     public void A_monsters_quests_come_in_category_then_level_order()
     {
         Quest[] quests =
