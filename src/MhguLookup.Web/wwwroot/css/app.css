@@ -328,7 +328,7 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .flex-wrap-top { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .scroll-x { overflow-x: auto; }
 .clickable { cursor: pointer; }
-.selected-row { outline: 1px solid var(--accent); }
+.tbl-row.selected-row { background: var(--header-bg); outline: 1px solid var(--accent); }
 
 /* ── Dialogs ── */
 .modal.wide { max-width: 820px; border-radius: 8px; padding: 20px; border: 1px solid var(--border); }
