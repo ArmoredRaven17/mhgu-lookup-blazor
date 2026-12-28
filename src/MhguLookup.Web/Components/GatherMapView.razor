@@ -1,0 +1,22 @@
+@* One of the game's map drawings with its gathering points pinned: numbered pins, or dots when a pin has no label. *@
+<div class="gather-map">
+    <img src="@Src" alt="@Alt" loading="lazy" />
+    @foreach (var p in Pins)
+    {
+        <span class="@Css(p)" title="@p.Title"
+              style="left: @Pct(p.X); top: @Pct(p.Y)">@p.Label</span>
+    }
+</div>
+
+@code {
+    /// <param name="X">In the drawing's own pixels, as is <paramref name="Y"/>.</param>
+    public sealed record Pin(string? Label, string Title, bool Random, double X, double Y);
+
+    [Parameter, EditorRequired] public string Src { get; set; } = "";
+    [Parameter, EditorRequired] public string Alt { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Pin> Pins { get; set; } = [];
+
+    private static string Css(Pin p) => "map-pin" + (p.Label is null ? " dot" : "") + (p.Random ? " random" : "");
+
+    private static string Pct(double v) => (v * 100 / GatherPlace.MapSize).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+}

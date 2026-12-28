@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using MhguLookup.Core.Json;
+
 namespace MhguLookup.Core.Models;
 
 // monsters.json, quests.json, gathering.json, items.json, combos.json, styles.json
@@ -131,16 +134,28 @@ public sealed record GatherArea(int Area, string Name, IReadOnlyList<GatherPoint
 /// a fishing spot has a list per bait.
 /// </summary>
 /// <param name="Kind">Gathering, Ore Mining, Insect Catching or Fishing.</param>
+/// <param name="At">Where it is on the maps: one place, or for a random point every place the quest can put it.
+/// Null when the game has no place for it.</param>
 public sealed record GatherPoint(
     string Kind,
     IReadOnlyList<ChanceItem>? Items,
     bool Random,
     IReadOnlyList<GatherOutcome>? Outcomes,
-    IReadOnlyList<GatherBait>? Baits)
+    IReadOnlyList<GatherBait>? Baits,
+    IReadOnlyList<GatherPlace>? At)
 {
     /// <summary>Every item the point can give.</summary>
     public IEnumerable<ChanceItem> AllItems =>
         Items ?? Outcomes?.SelectMany(o => o.Items) ?? Baits?.SelectMany(b => b.Items) ?? [];
+}
+
+/// <summary>A place on the area's map and on the whole locale's, in the drawings' own pixels.</summary>
+/// <param name="WholeX">Null, as is <paramref name="WholeY"/>, for an area the whole map does not show.</param>
+[JsonConverter(typeof(GatherPlaceConverter))]
+public sealed record GatherPlace(double AreaX, double AreaY, double? WholeX, double? WholeY)
+{
+    /// <summary>Every map drawing is this many pixels wide and high.</summary>
+    public const int MapSize = 256;
 }
 
 public sealed record GatherOutcome(int Chance, IReadOnlyList<ChanceItem> Items);

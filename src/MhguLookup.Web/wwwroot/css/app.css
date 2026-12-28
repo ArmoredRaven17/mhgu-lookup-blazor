@@ -364,6 +364,18 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .gather-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; align-items: start; }
 .gather-card { padding: 8px 10px; }
 .gather-kind { font-weight: 600; color: var(--accent); margin-bottom: 4px; font-size: calc(12px * var(--text-scale)); }
+/* The game's map drawing (256 x 256) with a pin at each point; positions are percentages of the drawing. */
+.gather-map { position: relative; width: 100%; max-width: 512px; aspect-ratio: 1; margin: 0 auto 14px; }
+.gather-map img { width: 100%; height: 100%; image-rendering: pixelated; }
+.map-pin {
+  display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--accent); background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; line-height: 1;
+}
+.map-pin.random { background: var(--bg); color: var(--text); }
+.gather-kind .map-pin { margin-right: 6px; }
+.gather-map .map-pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #000; }
+.gather-map .map-pin:hover { z-index: 1; }
+.gather-map .map-pin.dot { width: 9px; height: 9px; }
 .fs-10 { font-size: calc(10px * var(--text-scale)); }
 .fs-15 { font-size: calc(15px * var(--text-scale)); }
 .fs-18 { font-size: calc(18px * var(--text-scale)); }

@@ -52,6 +52,20 @@ public sealed class ChanceItemConverter : ReadOnlyConverter<ChanceItem>
     }
 }
 
+/// <summary><c>[x on the area's map, y]</c>, then <c>x on the whole map, y</c> if it shows the area</summary>
+public sealed class GatherPlaceConverter : ReadOnlyConverter<GatherPlace>
+{
+    public override GatherPlace Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        double x = Positional.Double(ref r), y = Positional.Double(ref r);
+        if (!Positional.TryNext(ref r)) return new GatherPlace(x, y, null, null);
+        var p = new GatherPlace(x, y, r.GetDouble(), Positional.Double(ref r));
+        Positional.End(ref r);
+        return p;
+    }
+}
+
 /// <summary><c>[item id, item name, quantity, percent]</c></summary>
 public sealed class RewardRowConverter : ReadOnlyConverter<RewardRow>
 {

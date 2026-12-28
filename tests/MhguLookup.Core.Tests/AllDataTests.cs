@@ -206,6 +206,23 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Every_gathering_point_but_one_fishing_spot_is_on_the_maps()
+    {
+        var points = DataFiles.Load("gathering.json", Ctx.ListGatherMap)
+            .SelectMany(m => m.Ranks.SelectMany(r => r.Areas.SelectMany(a => a.Points.Select(p => (m.Name, Area: a.Name, Point: p))))).ToList();
+        // V. Hollow has fish but the game's files place no fishing spot there
+        Assert.All(points.Where(p => p.Point.At is null), p => Assert.Equal(("V. Hollow", "Area 2", "Fishing"), (p.Name, p.Area, p.Point.Kind)));
+        Assert.All(points.Where(p => p.Point is { Random: false, Kind: not "Fishing" }), p => Assert.Single(p.Point.At!));
+        Assert.All(points.SelectMany(p => p.Point.At ?? []), at =>
+        {
+            Assert.InRange(at.AreaX, 0, GatherPlace.MapSize);
+            Assert.InRange(at.AreaY, 0, GatherPlace.MapSize);
+            Assert.InRange(at.WholeX ?? 0, 0, GatherPlace.MapSize);
+            Assert.InRange(at.WholeY ?? 0, 0, GatherPlace.MapSize);
+        });
+    }
+
+    [Fact]
     public void The_remaining_files_read()
     {
         Assert.Equal(6, DataFiles.Load("styles.json", Ctx.ListStyle).Count);

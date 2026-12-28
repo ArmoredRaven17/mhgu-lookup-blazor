@@ -26,16 +26,20 @@
                 }
             </div>
 
+            <GatherMapView Src="@($"maps/m{m.Map:00}.png")" Alt="@m.Name" Pins="WholePins(shown)" />
+
             @foreach (var a in shown.Areas)
             {
                 <Section @key="a.Area" Title="@a.Name">
+                    <GatherMapView Src="@($"maps/m{m.Map:00}a{a.Area:00}.png")" Alt="@a.Name" Pins="AreaPins(a)" />
                     @* every card the same width, in the same columns in every area *@
                     <div class="gather-grid">
-                        @foreach (var p in a.Points)
+                        @for (var n = 0; n < a.Points.Count; n++)
                         {
+                            var p = a.Points[n];
                             <div class="card gather-card">
                                 <div class="gather-kind">
-                                    @p.Kind@if (p.Random) { <span class="text-muted" style="font-weight: 400"> · random point</span> }
+                                    @if (p.At is not null) { <span class="@(p.Random ? "map-pin random" : "map-pin")">@(n + 1)</span> }@p.Kind@if (p.Random) { <span class="text-muted" style="font-weight: 400"> · random point</span> }
                                 </div>
                                 @if (p.Items is { } items)
                                 {
@@ -69,6 +73,7 @@
 
             <p class="text-muted fs-12" style="margin-bottom: 18px">
                 The percentages are per gather. A random point uses one of its lists, chosen at the chance shown.
+                On the maps, a random point has an outlined pin at each place it can be.
             </p>
 
             <Section Title="Notes">
@@ -102,6 +107,17 @@
                 .Select(i => i.Name).Distinct())))
             .ToList();
     });
+
+    // Each area's pins carry the number of the point's card; the whole map's are plain dots.
+    private static List<GatherMapView.Pin> AreaPins(GatherArea a) =>
+        Pins(a, (n, p, at) => new($"{n}", $"{n} · {p.Kind}", p.Random, at.AreaX, at.AreaY));
+
+    private static List<GatherMapView.Pin> WholePins(GatherRank rank) =>
+        rank.Areas.SelectMany(a => Pins(a, (n, p, at) => at is { WholeX: { } x, WholeY: { } y }
+            ? new(null, $"{a.Name} · {n} · {p.Kind}", p.Random, x, y) : null)).ToList();
+
+    private static List<GatherMapView.Pin> Pins(GatherArea a, Func<int, GatherPoint, GatherPlace, GatherMapView.Pin?> pin) =>
+        a.Points.SelectMany((p, i) => (p.At ?? []).Select(at => pin(i + 1, p, at))).OfType<GatherMapView.Pin>().ToList();
 
     // A point's items, most likely first.
     private static RenderFragment ItemTable(IReadOnlyList<ChanceItem> items) => @<table class="tbl" style="width: 100%">
