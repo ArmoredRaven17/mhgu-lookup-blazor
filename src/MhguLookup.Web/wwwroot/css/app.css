@@ -361,8 +361,6 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .swatch { width: 16px; height: 16px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.15); }
 
 /* ── Gathering ── */
-.area-tabs { flex-wrap: wrap; }
-.area-tabs .tab { padding: 5px 9px; }   /* the longest row, 13 tabs, fits on one line */
 .gather-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; align-items: start; }
 .gather-card { padding: 8px 10px; }
 /* The four types' colours are Raven's (2026-12-30): green, gray, orange, blue; a random point's pin is darker. */

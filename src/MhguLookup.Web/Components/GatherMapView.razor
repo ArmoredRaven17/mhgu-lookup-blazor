@@ -1,6 +1,6 @@
 @* One of the game's map drawings with its gathering points pinned: numbered pins, or dots when a pin has no label. *@
 <div class="gather-map">
-    <img src="@Src" alt="@Alt" loading="lazy" />
+    <img src="@Src" alt="@Alt" />
     @foreach (var p in Pins)
     {
         <span class="@Css(p)" title="@p.Title"
