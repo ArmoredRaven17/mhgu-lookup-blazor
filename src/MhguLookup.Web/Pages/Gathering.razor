@@ -13,6 +13,7 @@
         var path = $"gathering/{id}";
         var ranks = Ranks.Where(r => m.Ranks.Any(x => x.Rank == r)).ToList();
         var shown = m.Ranks.FirstOrDefault(r => r.Rank == _rank) ?? m.Ranks[0];
+        var a = shown.Areas.FirstOrDefault(x => x.Area == _area) ?? shown.Areas[0];
         <div @key="id" style="max-width: 900px">
             <DetailHeader Title="@m.Name" Sub="Gathering points and what each gives per gather">
                 <BookmarkButton Bookmark="new Bookmark(Type, id, m.Name, path)" />
@@ -34,48 +35,53 @@
                 }
             </div>
 
-            @foreach (var a in shown.Areas)
-            {
-                <Section @key="a.Area" Title="@a.Name">
-                    <GatherMapView Src="@($"maps/m{m.Map:00}a{a.Area:00}.png")" Alt="@a.Name" Pins="AreaPins(a)" />
-                    @* every card the same width, in the same columns in every area *@
-                    <div class="gather-grid">
-                        @for (var n = 0; n < a.Points.Count; n++)
-                        {
-                            var p = a.Points[n];
-                            <div class="card gather-card">
-                                <div class="gather-kind @GatherMapView.KindCss(p.Kind)">
-                                    @if (p.At is not null) { <span class="@(p.Random ? "map-pin random" : "map-pin")">@(n + 1)</span> }@p.Kind@if (p.Random) { <span class="text-muted" style="font-weight: 400"> · random point</span> }
-                                </div>
-                                @if (p.Items is { } items)
-                                {
-                                    @ItemTable(items)
-                                }
-                                @if (p.Outcomes is { } outcomes)
-                                {
-                                    for (var k = 0; k < outcomes.Count; k++)
-                                    {
-                                        <div style="margin-top: @(k > 0 ? 8 : 0)px">
-                                            <div class="text-muted fs-11" style="margin-bottom: 2px">@outcomes[k].Chance% of the time</div>
-                                            @ItemTable(outcomes[k].Items)
-                                        </div>
-                                    }
-                                }
-                                @if (p.Baits is { } baits)
-                                {
-                                    for (var k = 0; k < baits.Count; k++)
-                                    {
-                                        <div style="margin-top: @(k > 0 ? 8 : 0)px">
-                                            <div class="text-muted fs-11" style="margin-bottom: 2px">@baits[k].Bait</div>
-                                            @ItemTable(baits[k].Items)
-                                        </div>
-                                    }
-                                }
+            <div class="tab-row area-tabs" role="tablist">
+                @foreach (var t in shown.Areas)
+                {
+                    var area = t.Area;
+                    <button type="button" role="tab" class="tab @(t == a ? "active" : "")" aria-selected="@(t == a ? "true" : "false")"
+                            @onclick="() => _area = area">@t.Name</button>
+                }
+            </div>
+            <div @key="a.Area" class="section" role="tabpanel">
+                <GatherMapView Src="@($"maps/m{m.Map:00}a{a.Area:00}.png")" Alt="@a.Name" Pins="AreaPins(a)" />
+                @* every card the same width, in the same columns in every area *@
+                <div class="gather-grid">
+                    @for (var n = 0; n < a.Points.Count; n++)
+                    {
+                        var p = a.Points[n];
+                        <div class="card gather-card">
+                            <div class="gather-kind @GatherMapView.KindCss(p.Kind)">
+                                @if (p.At is not null) { <span class="@(p.Random ? "map-pin random" : "map-pin")">@(n + 1)</span> }@p.Kind@if (p.Random) { <span class="text-muted" style="font-weight: 400"> · random point</span> }
                             </div>
-                        }
-                    </div>
-                </Section>
-            }
+                            @if (p.Items is { } items)
+                            {
+                                @ItemTable(items)
+                            }
+                            @if (p.Outcomes is { } outcomes)
+                            {
+                                for (var k = 0; k < outcomes.Count; k++)
+                                {
+                                    <div style="margin-top: @(k > 0 ? 8 : 0)px">
+                                        <div class="text-muted fs-11" style="margin-bottom: 2px">@outcomes[k].Chance% of the time</div>
+                                        @ItemTable(outcomes[k].Items)
+                                    </div>
+                                }
+                            }
+                            @if (p.Baits is { } baits)
+                            {
+                                for (var k = 0; k < baits.Count; k++)
+                                {
+                                    <div style="margin-top: @(k > 0 ? 8 : 0)px">
+                                        <div class="text-muted fs-11" style="margin-bottom: 2px">@baits[k].Bait</div>
+                                        @ItemTable(baits[k].Items)
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
 
             <p class="text-muted fs-12" style="margin-bottom: 18px">
                 The percentages are per gather. A random point uses one of its lists, chosen at the chance shown.
@@ -99,8 +105,16 @@
     private IReadOnlyList<GatherMap> _maps = [];
     private IReadOnlyList<ListEntry> _entries = [];
     private string _rank = "Low Rank";
+    private int? _area;                 // the open area's tab: the locale's first until one is picked
+    private string? _shownId;
 
     private GatherMap? Selected => _maps.FirstOrDefault(m => m.Map.ToString() == Id);
+
+    protected override void OnParametersSet()
+    {
+        if (Id == _shownId) return;
+        (_shownId, _area) = (Id, null);
+    }
 
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
