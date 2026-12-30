@@ -27,6 +27,12 @@
             </div>
 
             <GatherMapView Src="@($"maps/m{m.Map:00}.png")" Alt="@m.Name" Pins="WholePins(shown)" />
+            <div class="map-key fs-12">
+                @foreach (var kind in Kinds.Where(k => shown.Areas.Any(a => a.Points.Any(p => p.Kind == k))))
+                {
+                    <span class="@GatherMapView.KindCss(kind)"><span class="map-pin dot"></span>@kind</span>
+                }
+            </div>
 
             @foreach (var a in shown.Areas)
             {
@@ -38,7 +44,7 @@
                         {
                             var p = a.Points[n];
                             <div class="card gather-card">
-                                <div class="gather-kind">
+                                <div class="gather-kind @GatherMapView.KindCss(p.Kind)">
                                     @if (p.At is not null) { <span class="@(p.Random ? "map-pin random" : "map-pin")">@(n + 1)</span> }@p.Kind@if (p.Random) { <span class="text-muted" style="font-weight: 400"> · random point</span> }
                                 </div>
                                 @if (p.Items is { } items)
@@ -73,7 +79,7 @@
 
             <p class="text-muted fs-12" style="margin-bottom: 18px">
                 The percentages are per gather. A random point uses one of its lists, chosen at the chance shown.
-                On the maps, a random point has an outlined pin at each place it can be.
+                On the maps, a random point has a darker pin at each place it can be.
             </p>
 
             <Section Title="Notes">
@@ -85,6 +91,7 @@
 
 @code {
     private const string Type = "gathering";
+    private static readonly string[] Kinds = ["Gathering", "Ore Mining", "Insect Catching", "Fishing"];
     private static readonly string[] Ranks = ["Low Rank", "High Rank", "G Rank"];
 
     [Parameter] public string? Id { get; set; }
@@ -110,11 +117,11 @@
 
     // Each area's pins carry the number of the point's card; the whole map's are plain dots.
     private static List<GatherMapView.Pin> AreaPins(GatherArea a) =>
-        Pins(a, (n, p, at) => new($"{n}", $"{n} · {p.Kind}", p.Random, at.AreaX, at.AreaY));
+        Pins(a, (n, p, at) => new($"{n}", $"{n} · {p.Kind}", p.Kind, p.Random, at.AreaX, at.AreaY));
 
     private static List<GatherMapView.Pin> WholePins(GatherRank rank) =>
         rank.Areas.SelectMany(a => Pins(a, (n, p, at) => at is { WholeX: { } x, WholeY: { } y }
-            ? new(null, $"{a.Name} · {n} · {p.Kind}", p.Random, x, y) : null)).ToList();
+            ? new(null, $"{a.Name} · {n} · {p.Kind}", p.Kind, p.Random, x, y) : null)).ToList();
 
     private static List<GatherMapView.Pin> Pins(GatherArea a, Func<int, GatherPoint, GatherPlace, GatherMapView.Pin?> pin) =>
         a.Points.SelectMany((p, i) => (p.At ?? []).Select(at => pin(i + 1, p, at))).OfType<GatherMapView.Pin>().ToList();

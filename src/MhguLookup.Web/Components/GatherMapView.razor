@@ -10,13 +10,16 @@
 
 @code {
     /// <param name="X">In the drawing's own pixels, as is <paramref name="Y"/>.</param>
-    public sealed record Pin(string? Label, string Title, bool Random, double X, double Y);
+    public sealed record Pin(string? Label, string Title, string Kind, bool Random, double X, double Y);
 
     [Parameter, EditorRequired] public string Src { get; set; } = "";
     [Parameter, EditorRequired] public string Alt { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<Pin> Pins { get; set; } = [];
 
-    private static string Css(Pin p) => "map-pin" + (p.Label is null ? " dot" : "") + (p.Random ? " random" : "");
+    /// <summary>The class that sets a point type's colour, <c>--kind</c>.</summary>
+    public static string KindCss(string kind) => "kind-" + kind.ToLowerInvariant().Replace(' ', '-');
+
+    private static string Css(Pin p) => $"map-pin {KindCss(p.Kind)}" + (p.Label is null ? " dot" : "") + (p.Random ? " random" : "");
 
     private static string Pct(double v) => (v * 100 / GatherPlace.MapSize).ToString("0.##", CultureInfo.InvariantCulture) + "%";
 }
