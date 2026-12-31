@@ -30,6 +30,7 @@ public sealed class LookupData(HttpClient http)
     public Task<List<GatherMap>> Gathering() => Load("gathering.json", Ctx.ListGatherMap);
     public Task<List<LocaleAreas>> MapAreas() => Load("map-areas.json", Ctx.ListLocaleAreas);
     public Task<Dictionary<string, List<ItemSource>>> Sources() => Load("sources.json", Ctx.DictionaryStringListItemSource);
+    public Task<Dictionary<string, ItemUseData>> ItemUses() => Load("item-uses.json", Ctx.DictionaryStringItemUseData);
     public Task<List<Combo>> Combos() => Load("combos.json", Ctx.ListCombo);
     public Task<Canteen> Canteen() => Load("canteen.json", Ctx.Canteen);
     public Task<List<Item>> Items() => Load("items.json", Ctx.ListItem);

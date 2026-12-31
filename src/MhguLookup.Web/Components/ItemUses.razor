@@ -1,24 +1,31 @@
-@* What an item is used to make: each armor set or weapon links to its page, with what takes the item and how many. *@
+@* What an item is used for: each armor set, weapon, quest ... links to its page, with what takes the item and how many. *@
 
 <table class="tbl" style="width: 100%">
     <tbody>
         @foreach (var u in _all ? Uses : Uses.Take(ShortList))
         {
-            <tr @key="u.Path" class="tbl-row">
+            <tr @key="u" class="tbl-row">
                 <td class="tbl-cell" style="vertical-align: top; width: 45%">
                     <span class="item-name">
                         @if (u.Icon is { } src)
                         {
                             <img src="@src" alt="" class="icon-18" />
                         }
-                        <a href="@u.Path">@u.Name</a>
+                        @if (u.Path is null)
+                        {
+                            @u.Name
+                        }
+                        else
+                        {
+                            <a href="@u.Path">@u.Name</a>
+                        }
                     </span>
                     <div class="text-muted fs-11">@u.Sub</div>
                 </td>
                 <td class="tbl-cell fs-12" style="vertical-align: top">
                     @foreach (var p in u.Takes)
                     {
-                        <div>@p.Name <span class="text-muted">×@p.Qty</span></div>
+                        <div>@p.Name<span class="text-muted">@(p.Qty > 0 ? $" ×{p.Qty}" : "")</span></div>
                     }
                 </td>
             </tr>
@@ -35,7 +42,9 @@
 @code {
     private const int ShortList = 12;
 
-    public sealed record Use(string Path, string Name, string? Icon, string Sub, IReadOnlyList<Amount> Takes);
+    /// <param name="Path">Its page; null when it has none.</param>
+    /// <param name="Takes">What takes the item and how many; 0 leaves the count out.</param>
+    public sealed record Use(string? Path, string Name, string? Icon, string Sub, IReadOnlyList<Amount> Takes);
 
     [Parameter, EditorRequired] public IReadOnlyList<Use> Uses { get; set; } = [];
 

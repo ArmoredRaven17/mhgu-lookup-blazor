@@ -35,16 +35,19 @@
                 <FoldPanel Title="How to obtain">
                     <ItemSources Sources="@_sources.GetValueOrDefault(id, [])" />
                 </FoldPanel>
-                @if (_armor.Count > 0)
+                @foreach (var (title, uses) in _uses)
                 {
-                    <FoldPanel Title="Armor">
-                        <ItemUses Uses="_armor" />
+                    <FoldPanel @key="title" Title="@title" Count="uses.Count">
+                        <ItemUses Uses="uses" />
                     </FoldPanel>
                 }
-                @if (_weapons.Count > 0)
+                @if (_points is { } points)
                 {
-                    <FoldPanel Title="Weapons">
-                        <ItemUses Uses="_weapons" />
+                    <FoldPanel Title="@PointsTitle">
+                        @foreach (var kind in points.Kinds)
+                        {
+                            <div class="fs-13">@kind materials <span class="text-muted">@points.Each @(points.Each == 1 ? "pt" : "pts")</span></div>
+                        }
                     </FoldPanel>
                 }
             </FoldGroup>
@@ -58,6 +61,7 @@
 @code {
     private const string Type = "item";
     private const string Category = "Item";
+    private const string PointsTitle = "Material Points";
 
     [Parameter] public string? Id { get; set; }
 
@@ -68,17 +72,20 @@
     private Dictionary<string, List<ItemSource>> _sources = [];
     private IReadOnlyList<ArmorSet> _sets = [];
     private IReadOnlyList<WeaponClass> _classes = [];
-    private IReadOnlyList<ItemUses.Use> _armor = [];
-    private IReadOnlyList<ItemUses.Use> _weapons = [];
+    private Palico? _palico;
+    private IReadOnlyList<Decoration> _decorations = [];
+    private IReadOnlyList<Combo> _combos = [];
+    private Dictionary<string, ItemUseData> _asked = [];
+    private IReadOnlyList<(string Title, IReadOnlyList<ItemUses.Use> Uses)> _uses = [];   // the kinds of use the item has
+    private ItemPoints? _points;
 
     private Item? Selected => _items.FirstOrDefault(i => i.Id.ToString() == Id);
 
     // The panels in the group the open item has.
     private List<string> Titles()
     {
-        List<string> titles = ["How to obtain"];
-        if (_armor.Count > 0) titles.Add("Armor");
-        if (_weapons.Count > 0) titles.Add("Weapons");
+        List<string> titles = ["How to obtain", .. _uses.Select(u => u.Title)];
+        if (_points is not null) titles.Add(PointsTitle);
         return titles;
     }
 
@@ -100,6 +107,10 @@
         _loaded = (await Task.WhenAll(
             Read(async () => _sources = await Data.Sources()),
             Read(async () => _sets = await Data.Armor()),
+            Read(async () => _palico = await Data.Palico()),
+            Read(async () => _decorations = await Data.Decorations()),
+            Read(async () => _combos = await Data.Combos()),
+            Read(async () => _asked = await Data.ItemUses()),
             Read(async () => _classes = await Task.WhenAll((await Data.WeaponIndex()).Classes.Select(c => Data.WeaponClass(c.Id)))))).All(read => read);
         FindUses();
         _ready = true;
@@ -112,15 +123,51 @@
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); return false; }
     }
 
-    // What the open item makes.
+    // What the open item is used for.
     private void FindUses()
     {
         if (Selected is not { } item) return;
-        _armor = Grouping.ArmorUsing(_sets, item.Name).Select(u => new ItemUses.Use(
+        var asked = _asked.GetValueOrDefault(item.Id.ToString());
+        _points = asked?.Points;
+        var armor = Grouping.ArmorUsing(_sets, item.Name).Select(u => new ItemUses.Use(
             $"armor/{u.Set.Id}", u.Set.Name, Icons.Armor("Chest", u.Set.Rarity),
-            $"Rarity {u.Set.Rarity} · {u.Set.Class}{(u.Set.Gender != "Both" ? $" · {u.Set.Gender}" : "")}", u.Pieces)).ToList();
-        _weapons = Grouping.WeaponsUsing(_classes, item.Name).Select(u => new ItemUses.Use(
+            $"Rarity {u.Set.Rarity} · {u.Set.Class}{(u.Set.Gender != "Both" ? $" · {u.Set.Gender}" : "")}", u.Takes)).ToList();
+        var weapons = Grouping.WeaponsUsing(_classes, item.Name).Select(u => new ItemUses.Use(
             $"weapons/{u.Class.Id}/{u.Weapon.Row}", u.Weapon.Name, Icons.Weapon(u.Class.Id, u.Weapon.Rarity),
             $"{u.Class.Name} · Rarity {u.Weapon.Rarity}", u.Ways)).ToList();
+        var decorations = _decorations.Select(d => (Deco: d, Takes: d.Recipes
+                .Select((r, i) => new Amount(d.Recipes.Count > 1 ? $"Recipe {i + 1}" : "Recipe", r.Where(m => !m.IsPoints && m.Name == item.Name).Sum(m => m.Qty)))
+                .Where(a => a.Qty > 0).ToList()))
+            .Where(d => d.Takes.Count > 0)
+            .Select(d => new ItemUses.Use($"decorations/{d.Deco.Id}", d.Deco.Name, Icons.ItemById(d.Deco.Id),
+                string.Join(", ", d.Deco.Skills.Select(s => $"{s.Name} {s.Qty:+0;-0}")), d.Takes)).ToList();
+        var combos = _combos.Where(c => c.Ids[0] == item.Id || c.Ids[1] == item.Id).GroupBy(c => c.Ids[2])
+            .Select(g => new ItemUses.Use($"items/{g.Key}", g.First().Result, Icons.ItemById(g.Key), "",
+                g.Select(c => new Amount($"{c.A} + {c.B}", 0)).ToList())).ToList();
+        var quests = (asked?.Quests ?? []).GroupBy(q => q.Quest).Select(g => new ItemUses.Use(
+            $"quests/{g.Key}", g.First().Title, null, QuestText.Prefix(g.First().Category, g.First().Stars),
+            g.Select(q => new Amount(q.Sub ? "Subquest" : "Main Objective", q.Qty)).ToList())).ToList();
+        var requests = (asked?.Requests ?? []).Select(r => new ItemUses.Use(
+            r.Ingredient is { } i ? $"canteen/i{i}" : null, r.IngredientName ?? r.Npc, null, r.Ingredient is null ? "" : "Canteen",
+            [new Amount(r.Ingredient is null ? "Villager Request" : $"{r.Npc}'s Villager Request", r.Qty)])).ToList();
+        _uses = new (string Title, IReadOnlyList<ItemUses.Use> Uses)[]
+        {
+            ("Armor", armor), ("Weapons", weapons), ("Palico Equipment", PalicoUses(item.Name)), ("Decorations", decorations),
+            ("Combining", combos), ("Quests", quests), ("Villager Requests", requests),
+        }.Where(u => u.Uses.Count > 0).ToList();
+    }
+
+    private List<ItemUses.Use> PalicoUses(string item)
+    {
+        if (_palico is not { } p) return [];
+        var armor = p.Head.Select(a => (Key: "h", Icon: "head", Kind: p.Labels.Head, a.Id, a.Name, a.Rarity, a.Materials))
+            .Concat(p.Body.Select(a => (Key: "b", Icon: "body", Kind: p.Labels.Body, a.Id, a.Name, a.Rarity, a.Materials)));
+        return p.Weapons.Select(w => (Key: "w", Icon: w.AtkTree != 0 ? "blunt" : "cutting", Kind: p.Labels.Weapon, w.Id, w.Name, w.Rarity, w.Materials))
+            .Concat(armor)
+            .Select(e => (e, Qty: e.Materials.Where(m => m.Name == item).Sum(m => m.Qty)))
+            .Where(u => u.Qty > 0)
+            .Select(u => new ItemUses.Use($"palicogear/{u.e.Key}{u.e.Id}", u.e.Name, Icons.Palico(u.e.Icon, u.e.Rarity),
+                $"{u.e.Kind} · Rarity {u.e.Rarity}", [new Amount(p.Labels.Materials, u.Qty)]))
+            .ToList();
     }
 }

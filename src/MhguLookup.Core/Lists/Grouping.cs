@@ -75,28 +75,32 @@ public static partial class Grouping
                 .Select(g => (IReadOnlyList<EquipmentWeapon>)g.ToList()).ToList())
             .ToList();
 
-    /// <summary>An armor set an item is used to forge, and how many of the item each of those pieces takes.</summary>
-    public sealed record ArmorUse(ArmorSet Set, IReadOnlyList<Amount> Pieces);
+    /// <summary>An armor set an item is used for: the pieces it forges and the levels it raises, and how many each takes.</summary>
+    public sealed record ArmorUse(ArmorSet Set, IReadOnlyList<Amount> Takes);
 
     /// <summary>
-    /// The armor sets with a piece whose forging recipe uses the item, in the order given (the game's own). A
-    /// material-point cost names a category, not an item, and upgrade costs are not forging, so neither counts.
+    /// The armor sets that take the item, to forge a piece or to raise the pieces' level, in the order given (the
+    /// game's own). A material-point cost names a category, not an item, so it does not count.
     /// </summary>
     public static IReadOnlyList<ArmorUse> ArmorUsing(IEnumerable<ArmorSet> sets, string item) =>
         sets.Select(s => new ArmorUse(s, s.Pieces
-                .Select(p => new Amount(p.Name, (p.Create ?? []).Where(m => !m.IsPoints && m.Name == item).Sum(m => m.Qty)))
+                .Select(p => new Amount(p.Name, Quantity(p.Create ?? [], item)))
+                .Concat(s.Upgrades.Select((mats, i) => new Amount($"Lv {i + 1} → {i + 2} (each piece)", Quantity(mats, item))))
                 .Where(p => p.Qty > 0)
                 .ToList()))
-            .Where(u => u.Pieces.Count > 0)
+            .Where(u => u.Takes.Count > 0)
             .ToList();
 
-    /// <summary>A weapon an item is used to make: each way to make it that takes the item, and how many it takes.</summary>
+    private static int Quantity(IReadOnlyList<Material> mats, string item) =>
+        mats.Where(m => !m.IsPoints && m.Name == item).Sum(m => m.Qty);
+
+    /// <summary>A weapon an item is used for: each way to make it and each level that takes the item, and how many.</summary>
     public sealed record WeaponUse(WeaponClass Class, Weapon Weapon, IReadOnlyList<Amount> Ways);
 
     /// <summary>
-    /// The weapons made with the item, by forging or by upgrading another weapon into them, in the order given and
-    /// each class's own order. The ways are worded as a weapon's Cost rows word them. Raising a weapon's level
-    /// is not making it, and material points name a category, not an item, so neither counts.
+    /// The weapons that take the item, to forge, to upgrade another weapon into them or to raise their level, in the
+    /// order given and each class's own order. The ways are worded as a weapon's Cost rows word them. Material
+    /// points name a category, not an item, so they do not count.
     /// </summary>
     public static IReadOnlyList<WeaponUse> WeaponsUsing(IEnumerable<WeaponClass> classes, string item)
     {
@@ -108,19 +112,21 @@ public static partial class Grouping
                 var ways = new List<Amount>();
                 foreach (var c in w.Create ?? [])
                 {
-                    if (Quantity(c.Mats) is > 0 and var n) ways.Add(new(c.Level == 1 ? "Forge" : $"Forge at Lv {c.Level}", n));
+                    if (Quantity(c.Mats, item) is > 0 and var n) ways.Add(new(c.Level == 1 ? "Forge" : $"Forge at Lv {c.Level}", n));
                 }
-                if (w.From is { } from && Quantity(w.Levels[0].Cost ?? []) is > 0 and var up)
+                if (w.From is { } from && Quantity(w.Levels[0].Cost ?? [], item) is > 0 and var up)
                 {
                     var name = cls.Weapons.FirstOrDefault(x => x.Row == from.Row)?.Name ?? $"#{from.Row}";
                     ways.Add(new($"Upgrade from {name} at Lv {from.Level}", up));
+                }
+                foreach (var l in w.Levels.Skip(1))
+                {
+                    if (Quantity(l.Cost ?? [], item) is > 0 and var n) ways.Add(new($"Lv {l.Lv - 1} → {l.Lv}", n));
                 }
                 if (ways.Count > 0) uses.Add(new(cls, w, ways));
             }
         }
         return uses;
-
-        int Quantity(IReadOnlyList<Material> mats) => mats.Where(m => !m.IsPoints && m.Name == item).Sum(m => m.Qty);
     }
 
     [GeneratedRegex(" (I|II|III)$")]

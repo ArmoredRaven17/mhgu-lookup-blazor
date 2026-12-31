@@ -57,6 +57,30 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Item_uses_read_and_name_real_items_and_quests()
+    {
+        var uses = DataFiles.Load("item-uses.json", Ctx.DictionaryStringItemUseData);
+        var items = DataFiles.Load("items.json", Ctx.ListItem).ToDictionary(i => i.Id.ToString(), i => i.Name);
+        var quests = DataFiles.Load("quests.json", Ctx.ListQuest).ToDictionary(q => q.Id, q => q.Title);
+        var ingredients = DataFiles.Load("canteen.json", Ctx.Canteen).Ingredients;
+        Assert.All(uses, u =>
+        {
+            Assert.Contains(u.Key, items.Keys);
+            Assert.All(u.Value.Quests ?? [], q => Assert.Equal(quests[q.Quest], q.Title));
+            Assert.All(u.Value.Requests ?? [], r => Assert.Equal(r.IngredientName, r.Ingredient is { } i ? ingredients[i] : null));
+        });
+
+        // Every material-point cost can be paid with some item.
+        var kinds = uses.Values.SelectMany(u => u.Points?.Kinds ?? []).ToHashSet();
+        var costs = DataFiles.Load("armor.json", Ctx.ListArmorSet).SelectMany(s => s.Upgrades.Concat(s.Pieces.Select(p => p.Create ?? [])))
+            .SelectMany(m => m).Where(m => m.IsPoints);
+        Assert.All(costs, m => Assert.Contains(m.Name, kinds));
+
+        var palico = DataFiles.Load("palico.json", Ctx.Palico);
+        Assert.Equal(["F Korok Branch"], palico.Weapons.Where(w => w.Materials.Any(m => m.Name == "Zelda Ticket P")).Select(w => w.Name));
+    }
+
+    [Fact]
     public void Weapon_costs_have_their_zenny()
     {
         var weapons = DataFiles.WeaponClassFiles().ToDictionary(f => f, f => DataFiles.Load(f, Ctx.WeaponClass).Weapons);

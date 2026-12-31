@@ -131,7 +131,7 @@ public class GroupingTests
     }
 
     [Fact]
-    public void An_item_finds_the_armor_forged_with_it_not_points_or_upgrades()
+    public void An_item_finds_the_armor_it_forges_and_upgrades_not_points()
     {
         ArmorPiece Piece(string name, params Material[] mats) => new("Head", name, "", 0, [], mats);
         ArmorSet Set(int id, IReadOnlyList<Material> upgrade, params ArmorPiece[] pieces) =>
@@ -143,13 +143,14 @@ public class GroupingTests
             Set(2, [new Material("Iron Ore", 1, false)], Piece("Cap", new Material("Iron Ore", 4, true))),
             Set(3, [], Piece("Hood") with { Create = null }),
         ];
-        var use = Assert.Single(Grouping.ArmorUsing(sets, "Iron Ore"));
-        Assert.Equal(1, use.Set.Id);
-        Assert.Equal([new Amount("Helm", 2), new Amount("Greaves", 3)], use.Pieces);
+        var uses = Grouping.ArmorUsing(sets, "Iron Ore");
+        Assert.Equal([1, 2], uses.Select(u => u.Set.Id));
+        Assert.Equal([new Amount("Helm", 2), new Amount("Greaves", 3)], uses[0].Takes);
+        Assert.Equal([new Amount("Lv 1 → 2 (each piece)", 1)], uses[1].Takes);
     }
 
     [Fact]
-    public void An_item_finds_the_weapons_made_with_it_by_forging_or_upgrading_not_levelling()
+    public void An_item_finds_the_weapons_it_forges_upgrades_and_levels_not_points()
     {
         WeaponLevel Level(int lv, params Material[] cost) => new(lv, 0, 0, 0, 0, null, null, null, null, null, null, null, null, cost, null);
         Weapon Make(int row, TreeLink? from, IReadOnlyList<ForgeRecipe>? create, params WeaponLevel[] levels) =>
@@ -162,9 +163,10 @@ public class GroupingTests
             Make(3, new(1, 2), null, Level(1, new Material("Iron Ore", 4, true)), Level(2, Iron(1))),
         ]);
         var uses = Grouping.WeaponsUsing([cls], "Iron Ore");
-        Assert.Equal([1, 2], uses.Select(u => u.Weapon.Row));
-        Assert.Equal([new Amount("Forge", 2), new Amount("Forge at Lv 3", 5)], uses[0].Ways);
+        Assert.Equal([1, 2, 3], uses.Select(u => u.Weapon.Row));
+        Assert.Equal([new Amount("Forge", 2), new Amount("Forge at Lv 3", 5), new Amount("Lv 1 → 2", 9)], uses[0].Ways);
         Assert.Equal([new Amount("Upgrade from Sword 1 at Lv 4", 3)], uses[1].Ways);
+        Assert.Equal([new Amount("Lv 1 → 2", 1)], uses[2].Ways);
     }
 
     [Fact]
