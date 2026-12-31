@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization.Metadata;
 using MhguLookup.Core;
 using MhguLookup.Core.Models;
+using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
 namespace MhguLookup.Web.Services;
 
@@ -43,9 +44,7 @@ public sealed class LookupData(HttpClient http)
 
     private async Task<T> Load<T>(string file, JsonTypeInfo<T> type) where T : class
     {
-        var task = _cache.GetOrAdd(file, async f =>
-            await http.GetFromJsonAsync($"data/{f}", type)
-                ?? throw new InvalidDataException($"data/{f} is empty."));
+        var task = _cache.GetOrAdd(file, async f => await Fetch($"data/{f}", type));
         try
         {
             return (T)await task;
@@ -55,5 +54,16 @@ public sealed class LookupData(HttpClient http)
             _cache.TryRemove(file, out _);   // let a later visit retry a failed download
             throw;
         }
+    }
+
+    // GitHub Pages lets a browser reuse a file for ten minutes, which after an update would pair the new app with old data.
+    // NoCache asks the server first; an unchanged file is not downloaded again.
+    private async Task<object> Fetch<T>(string path, JsonTypeInfo<T> type) where T : class
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.SetBrowserRequestCache(BrowserRequestCache.NoCache);
+        using var response = await http.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync(type) ?? throw new InvalidDataException($"{path} is empty.");
     }
 }
