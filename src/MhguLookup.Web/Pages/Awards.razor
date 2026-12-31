@@ -17,10 +17,7 @@
             <div class="card" style="margin-bottom: 12px">
                 <div class="text-muted fs-12" style="margin-bottom: 4px">How to Obtain</div>
                 <div class="fs-13">
-                    @foreach (var part in a.How)
-                    {
-                        @Part(part)
-                    }
+                    <HowText Parts="a.How" />
                 </div>
                 @if (a.Quests is { } quests)
                 {
@@ -72,11 +69,4 @@
         _entries = _awards.GroupBy(a => a.Category).SelectMany(g => g).Select(a => new ListEntry(
             Key: a.Id.ToString(), Label: a.Name, Group: a.Category, Icon: a.Icon, Search: a.SearchText)).ToList();
     });
-
-    private static RenderFragment Part(AwardText p) => p switch
-    {
-        { Quest: { } quest } => @<text><QuestLink Quest="quest" Title="@(p.Title ?? "")" Category="@(p.Category ?? "")" Stars="@(p.Stars ?? "")" /></text>,
-        { To: { } to } => @<text><a href="@to">@p.Text</a></text>,
-        _ => @<text>@p.Text</text>,
-    };
 }

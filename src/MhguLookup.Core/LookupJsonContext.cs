@@ -33,6 +33,7 @@ namespace MhguLookup.Core;
 [JsonSerializable(typeof(List<Item>))]
 [JsonSerializable(typeof(Palico))]
 [JsonSerializable(typeof(List<Award>))]
+[JsonSerializable(typeof(List<PetCostume>))]
 [JsonSerializable(typeof(ItemIconMap))]
 [JsonSerializable(typeof(EquipIconMap))]
 [JsonSerializable(typeof(Dictionary<string, string>))]

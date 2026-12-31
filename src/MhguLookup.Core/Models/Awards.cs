@@ -17,5 +17,5 @@ public sealed record Award(int Id, string Name, string Desc, string Category, IR
             .Concat((Monsters ?? []).Select(m => m.Text)));
 }
 
-/// <summary>A piece of a condition: plain text, text that links to a page (<see cref="To"/>), or a quest.</summary>
+/// <summary>A piece of an award's or a pet costume's condition: plain text, text that links to a page (<see cref="To"/>), or a quest.</summary>
 public sealed record AwardText(string? Text, string? To, int? Quest, string? Title, string? Category, string? Stars);

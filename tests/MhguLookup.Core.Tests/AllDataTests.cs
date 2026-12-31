@@ -41,7 +41,7 @@ public class AllDataTests
             .Concat(DataFiles.Load("gathering.json", Ctx.ListGatherMap).Select(m => $"gathering/{m.Map}"))
             .Concat(Grouping.ArtGroups(DataFiles.Load("arts.json", Ctx.ListHunterArt)).Select(g => $"arts/{g.Key}"))
             .Concat(awards.Select(a => $"awards/{a.Id}"))
-            .Concat(["canteen", "combos"]).ToHashSet();
+            .Concat(["canteen", "combos", "petcostumes"]).ToHashSet();
         var icons = Path.Combine(DataFiles.Folder, "..", "icons", "award");
         Assert.All(awards, a =>
         {
@@ -54,6 +54,22 @@ public class AllDataTests
             Assert.All(a.How.Where(h => h.Quest is not null), h => Assert.Equal(quests[h.Quest!.Value], h.Title));
             Assert.All(a.Quests ?? [], q => Assert.Equal(quests[q.Quest], q.Title));
         });
+    }
+
+    [Fact]
+    public void Pet_costumes_read_and_their_links_resolve()
+    {
+        var costumes = DataFiles.Load("pet-costumes.json", Ctx.ListPetCostume);
+        Assert.Equal(Enumerable.Range(0, 40), costumes.Select(c => c.Id));
+        Assert.Equal(6, costumes.Count(c => c.Pet == "Moofy"));
+
+        var quests = DataFiles.Load("quests.json", Ctx.ListQuest).ToDictionary(q => q.Id, q => q.Title);
+        var pages = DataFiles.Load("items.json", Ctx.ListItem).Select(i => $"items/{i.Id}").Append("canteen").ToHashSet();
+        var parts = costumes.SelectMany(c => c.How).ToList();
+        Assert.All(parts, h => Assert.True(h.Text is not null || h.Quest is not null));
+        Assert.All(parts.Where(h => h.To is not null), h => Assert.Contains(h.To!, pages));
+        Assert.All(parts.Where(h => h.Quest is not null), h => Assert.Equal(quests[h.Quest!.Value], h.Title));
+        Assert.Equal("Clear Hunt-a-thon: Gendrome, then talk to the Caravaneer.", costumes.Single(c => c.Name == "Mejor Hamigo").SearchText);
     }
 
     [Fact]

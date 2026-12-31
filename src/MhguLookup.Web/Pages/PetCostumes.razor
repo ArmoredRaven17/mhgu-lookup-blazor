@@ -1,0 +1,46 @@
+@page "/petcostumes"
+@page "/petcostumes/{Id}"
+@inherits DataPage
+
+<PageTitle>@(Selected?.Name ?? "Pet Costumes") · MHGU LookUp</PageTitle>
+
+<ListPage Entries="_entries" Base="petcostumes" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
+          Placeholder="Search pet costumes…" EmptyText="@(Error ?? "Select a costume from the list.")">
+    @if (Selected is { } c)
+    {
+        var path = $"petcostumes/{c.Id}";
+        <div style="max-width: 720px">
+            <DetailHeader Title="@c.Name" Sub="@c.Pet">
+                <BookmarkButton Bookmark="new Bookmark(Type, c.Id.ToString(), c.Name, path)" />
+            </DetailHeader>
+            <div class="card" style="margin-bottom: 12px">
+                <div class="text-muted fs-12" style="margin-bottom: 4px">How to Obtain</div>
+                <div class="fs-13">
+                    <HowText Parts="c.How" />
+                </div>
+            </div>
+            <Section Title="Notes">
+                <NotesBox Target="new NoteTarget(Type, c.Id.ToString(), c.Name, Category, path)" />
+            </Section>
+        </div>
+    }
+</ListPage>
+
+@code {
+    private const string Type = "petcostume";
+    private const string Category = "Pet Costume";
+
+    [Parameter] public string? Id { get; set; }
+
+    private IReadOnlyList<PetCostume> _costumes = [];
+    private IReadOnlyList<ListEntry> _entries = [];
+
+    private PetCostume? Selected => _costumes.FirstOrDefault(c => c.Id.ToString() == Id);
+
+    protected override Task OnInitializedAsync() => LoadAsync(async () =>
+    {
+        _costumes = await Data.PetCostumes();
+        _entries = _costumes.Select(c => new ListEntry(
+            Key: c.Id.ToString(), Label: c.Name, Group: c.Pet, Search: c.SearchText)).ToList();
+    });
+}

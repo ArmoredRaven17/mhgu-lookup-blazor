@@ -1,0 +1,20 @@
+@* A sentence with links to quests and pages in it. *@
+@foreach (var p in Parts)
+{
+    @if (p.Quest is { } quest)
+    {
+        <QuestLink Quest="quest" Title="@(p.Title ?? "")" Category="@(p.Category ?? "")" Stars="@(p.Stars ?? "")" />
+    }
+    else if (p.To is { } to)
+    {
+        <a href="@to">@p.Text</a>
+    }
+    else
+    {
+        @p.Text
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AwardText> Parts { get; set; } = [];
+}
