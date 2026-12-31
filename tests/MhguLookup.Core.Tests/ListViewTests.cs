@@ -52,6 +52,34 @@ public class ListViewTests
         Assert.Equal(["a1"], ListView.Filter(Tree, "A1", new HashSet<string> { "a" }).Select(e => e.Key));
     }
 
+    private static readonly ListEntry[] Grouped =
+    [
+        new("1", "One", Group: "A"),
+        new("2", "Two", Group: "A", Part: "X"),
+        new("3", "Three", Group: "A", Part: "Y"),
+        new("4", "Four", Group: "B", Part: "Y"),
+    ];
+
+    private static string[] Text(IEnumerable<ListRow> rows) => rows.Select(r => r.Heading ?? r.Entry.Key).ToArray();
+
+    [Fact]
+    public void Headings_that_do_not_fold_show_everything()
+    {
+        var rows = ListView.Rows(Grouped);
+        Assert.Equal(["A", "1", "X", "2", "Y", "3", "B", "Y", "4"], Text(rows));
+        Assert.All(rows, r => Assert.Null(r.Fold));
+    }
+
+    [Fact]
+    public void Only_what_is_under_an_open_heading_shows()
+    {
+        Assert.Equal(["A", "B"], Text(ListView.Rows(Grouped, None)));
+
+        var (group, part) = ListView.Folds(Grouped[2]);
+        Assert.Equal(["A", "1", "X", "Y", "B"], Text(ListView.Rows(Grouped, new HashSet<string> { group })));
+        Assert.Equal(["A", "1", "X", "Y", "3", "B"], Text(ListView.Rows(Grouped, new HashSet<string> { group, part! })));
+    }
+
     [Fact]
     public void Tree_lines_draw_tees_corners_and_continuing_branches()
     {

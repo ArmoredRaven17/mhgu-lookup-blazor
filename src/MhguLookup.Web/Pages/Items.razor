@@ -6,6 +6,7 @@
 
 <ListPage Entries="_entries" Base="items" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
           Placeholder="Search items…" EmptyText="@(Error ?? "Select an item from the list.")"
+          FoldGroups="_type == AllTypes"
           Filter="new(_type, _types, EventCallback.Factory.Create<string>(this, SetType))">
     @if (Selected is { } item)
     {
@@ -33,9 +34,12 @@
                 </p>
             </FoldPanel>
             <FoldGroup Name="items" Titles="Titles()">
-                <FoldPanel Title="How to obtain">
-                    <ItemSources Sources="@_sources.GetValueOrDefault(id, [])" />
-                </FoldPanel>
+                @if (HasSources(item))
+                {
+                    <FoldPanel Title="@SourcesTitle">
+                        <ItemSources Sources="@_sources.GetValueOrDefault(id, [])" />
+                    </FoldPanel>
+                }
                 @foreach (var (title, uses) in _uses)
                 {
                     <FoldPanel @key="title" Title="@title" Count="uses.Count">
@@ -62,6 +66,7 @@
 @code {
     private const string Type = "item";
     private const string Category = "Item";
+    private const string SourcesTitle = "How to obtain";
     private const string TypesTitle = "Material Types";
     private const string AllTypes = "all";
 
@@ -87,13 +92,17 @@
     // The panels in the group the open item has.
     private List<string> Titles()
     {
-        List<string> titles = ["How to obtain", .. _uses.Select(u => u.Title)];
+        List<string> titles = [.. _uses.Select(u => u.Title)];
+        if (Selected is { } item && HasSources(item)) titles.Insert(0, SourcesTitle);
         if (Selected?.Types is not null) titles.Add(TypesTitle);
         return titles;
     }
 
-    // Listed in the file's order, which is the game's own sort order. Its only grouping of items is the Material Type, and
-    // an item can have several or none, so the types filter the list instead of heading it.
+    // A Pilfer Item's description already says where it comes from.
+    private static bool HasSources(Item item) => item.Section != "Pilfer Items";
+
+    // Listed in the file's order: by section and part, then the game's own sort order. The game's own grouping is the
+    // Material Type, and an item can have several or none, so the types filter the list instead of heading it.
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
         _items = await Data.Items();
@@ -105,7 +114,7 @@
     {
         _type = type;
         _entries = _items.Where(i => type == AllTypes || i.Types?.Contains(type) == true)
-            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id))).ToList();
+            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id), Group: i.Section, Part: i.Part)).ToList();
     }
 
     // The sources, armor and weapon files are large, so they are only fetched once an item is open. Nothing of the item

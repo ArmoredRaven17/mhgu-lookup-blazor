@@ -84,6 +84,28 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Items_come_section_by_section_and_part_by_part()
+    {
+        var items = DataFiles.Load("items.json", Ctx.ListItem);
+        Assert.Equal(["General", "Ammo and Coatings", "Kinsect Care", "Alchemy", "Fishing Supplies", "Plants and Shrooms", "Ores and Stones",
+            "Fish", "Insects", "Bones", "General Monster Materials", "General Hyper Materials", "Monster Specific Materials",
+            "Special Crafting Mats", "Tickets", "Account Items", "Coins", "Scraps", "Pilfer Items"], items.Select(i => i.Section).Distinct());
+
+        // Each heading shows once: no section or part is split in two.
+        var entries = items.Select(i => new ListEntry(i.Id.ToString(), i.Name, Group: i.Section, Part: i.Part)).ToList();
+        var headings = ListView.Rows(entries).Where(r => r.Heading is not null).Select(r => (r.Entry.Group, r.IsPart ? r.Heading : null)).ToList();
+        Assert.Equal(headings.Count, headings.Distinct().Count());
+
+        (string, string?) Under(string name) => items.Where(i => i.Name == name).Select(i => (i.Section, i.Part)).Single();
+        Assert.Equal(("Ammo and Coatings", "Ammo"), Under("Huskberry"));
+        Assert.Equal(("General", "Supply Items"), Under("Map"));
+        Assert.Equal(("General", null), Under("Fusion Material - Head"));
+        Assert.Equal(("Monster Specific Materials", "Redhelm Arzuros"), Under("Redhelm Pelt"));
+        Assert.Equal(("Monster Specific Materials", "Seltas"), Under("Seltas Carapace"));
+        Assert.Equal(("Special Crafting Mats", "Event Items"), Under("Zelda Ticket"));
+    }
+
+    [Fact]
     public void Weapon_costs_have_their_zenny()
     {
         var weapons = DataFiles.WeaponClassFiles().ToDictionary(f => f, f => DataFiles.Load(f, Ctx.WeaponClass).Weapons);

@@ -154,6 +154,16 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
   text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border);
   font-size: calc(11px * var(--text-scale));
 }
+button.list-group {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 7px 12px;
+  background: transparent; border: none; border-bottom: 1px solid var(--border); cursor: pointer; text-align: left;
+}
+.list-group.part { padding-left: 22px; color: var(--text); text-transform: none; letter-spacing: normal; font-size: calc(12px * var(--text-scale)); }
+button.list-group .fold-mark { font-size: calc(18px * var(--text-scale)); }
+button.list-group:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) {
+  button.list-group:hover { background: var(--row-alt); }
+}
 .list-item {
   display: block; width: 100%; padding: 5px 12px;
   background: transparent; border: none; border-left: 2px solid transparent;

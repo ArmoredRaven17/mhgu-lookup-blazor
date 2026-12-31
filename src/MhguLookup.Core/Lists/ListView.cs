@@ -19,6 +19,10 @@ public sealed record TreeLines(IReadOnlyDictionary<string, Guide[]> Cells, IRead
     public Guide[] For(string key) => Cells.TryGetValue(key, out var c) ? c : [];
 }
 
+/// <summary>A row of the list panel: an entry, or the heading of a group or of a part of one.</summary>
+/// <param name="Fold">What the heading's open state is kept under; null when it does not fold.</param>
+public sealed record ListRow(ListEntry Entry, string? Heading = null, bool IsPart = false, string? Fold = null, bool IsOpen = true);
+
 /// <summary>The list panel's logic, kept free of UI so it can be unit tested.</summary>
 public static class ListView
 {
@@ -43,6 +47,33 @@ public static class ListView
             if (e.Tree && collapsed.Contains(e.Key)) hideBelow = e.Indent;
         }
         return shown;
+    }
+
+    /// <summary>What the open state of an entry's group is kept under, and of its part.</summary>
+    public static (string Group, string? Part) Folds(ListEntry e) => (e.Group ?? "", e.Part is null ? null : $"{e.Group}\n{e.Part}");
+
+    /// <summary>
+    /// The entries with their headings. With <paramref name="open"/>, headings fold and only what is under an open one shows;
+    /// without it, everything shows.
+    /// </summary>
+    public static IReadOnlyList<ListRow> Rows(IReadOnlyList<ListEntry> entries, IReadOnlySet<string>? open = null)
+    {
+        var rows = new List<ListRow>();
+        ListEntry? last = null;
+        foreach (var e in entries)
+        {
+            var (group, part) = Folds(e);
+            var groupOpen = open is null || e.Group is null || open.Contains(group);
+            var partOpen = open is null || part is null || open.Contains(part);
+            var newGroup = e.Group != last?.Group;
+            if (newGroup && e.Group is not null)
+                rows.Add(new ListRow(e, e.Group, false, open is null ? null : group, groupOpen));
+            if (groupOpen && e.Part is not null && (newGroup || e.Part != last?.Part))
+                rows.Add(new ListRow(e, e.Part, true, open is null ? null : part, partOpen));
+            if (groupOpen && partOpen) rows.Add(new ListRow(e));
+            last = e;
+        }
+        return rows;
     }
 
     /// <summary>

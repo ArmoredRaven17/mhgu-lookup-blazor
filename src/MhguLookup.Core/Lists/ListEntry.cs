@@ -12,6 +12,7 @@ namespace MhguLookup.Core.Lists;
 /// <param name="Group">A heading the entry is listed under (entries come already ordered by group).</param>
 /// <param name="Icon">An icon shown before the label.</param>
 /// <param name="GroupColor">The colour of this entry's group heading (default: the accent colour).</param>
+/// <param name="Part">A second heading inside the group; the entries of a part come together, after the group's own.</param>
 public sealed record ListEntry(
     string Key,
     string Label,
@@ -21,4 +22,5 @@ public sealed record ListEntry(
     bool Tree = false,
     string? Group = null,
     string? Icon = null,
-    string? GroupColor = null);
+    string? GroupColor = null,
+    string? Part = null);

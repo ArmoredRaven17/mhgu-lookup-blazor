@@ -180,7 +180,10 @@ public sealed record GatherBait(string Bait, IReadOnlyList<ChanceItem> Items);
 /// <param name="Buy">Only for an item the shop sells.</param>
 /// <param name="Value">What one is worth when a cost asks for a Material Type instead of an item.</param>
 /// <param name="Types">The Material Types it counts as; null when it is no material.</param>
-public sealed record Item(int Id, string Name, string Desc, int Carry, int? Buy, int Sell, int? Value, IReadOnlyList<string>? Types);
+/// <param name="Section">The section of the Items list it is under.</param>
+/// <param name="Part">The part of that section, such as the monster a material is from; null for one listed before the parts.</param>
+public sealed record Item(int Id, string Name, string Desc, int Carry, int? Buy, int Sell, int? Value, IReadOnlyList<string>? Types,
+    string Section, string? Part);
 
 /// <param name="Ids">The item ids of A, B and the result.</param>
 public sealed record Combo(string A, string B, string Result, int Rate, int[] Ids);
