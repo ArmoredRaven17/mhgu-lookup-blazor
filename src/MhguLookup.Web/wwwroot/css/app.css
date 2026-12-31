@@ -361,15 +361,27 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .swatch { width: 16px; height: 16px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.15); }
 
 /* ── Gathering ── */
+/* The title, ranks and area dropdown stay on top while the page scrolls under them (in .detail's 16px padding,
+   on .main's own background). */
+.gather-bar {
+  position: sticky; top: -16px; z-index: 10; margin: -16px -16px 12px; padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--panel);
+  background-image: linear-gradient(rgba(0, 0, 0, 0.30), rgba(0, 0, 0, 0.30)), linear-gradient(rgba(var(--panel-rgb), 0.88), rgba(var(--panel-rgb), 0.88)), url('../assets/Textures/nav_bg.png');
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+.gather-bar .detail-header { margin-bottom: 10px; }
 /* An area's map beside its table, the map staying in view while the table scrolls; stacked when there is no room. */
 .gather-view { container-type: inline-size; }
 .gather-split { display: grid; gap: 16px; }
 @container (min-width: 700px) {
   .gather-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .gather-split .gather-side { position: sticky; top: 0; }
+  .gather-split .gather-side { position: sticky; top: calc(var(--floating-height, 0px) - 8px); }
+  /* no taller than what is left under the bar, so every pin stays in reach */
+  .gather-split .gather-map { max-width: clamp(240px, calc(100vh - var(--floating-height, 0px) - 135px), 512px); }
 }
 .gather-table { width: 100%; }
-.gather-table tbody { border-top: 1px solid var(--border); scroll-margin: 12px 0; }
+.gather-table tbody { border-top: 1px solid var(--border); scroll-margin: calc(var(--floating-height, 0px) + 8px) 0 12px; }
 .gather-table tbody.picked { background: var(--header-bg); outline: 1px solid var(--accent); }
 .gather-point { width: 30%; vertical-align: top; }
 .gather-label { color: var(--muted); font-size: calc(11px * var(--text-scale)); }
@@ -388,7 +400,7 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 }
 .map-pin.random { background: color-mix(in srgb, var(--kind) 55%, #000); color: #fff; }
 .map-pin.dot { width: 9px; height: 9px; }
-.map-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0 0 14px; }
+.map-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0 0 6px; }
 .map-key .map-pin { margin-right: 6px; }
 .gather-point .map-pin { margin-right: 6px; }
 .gather-map .map-pin { position: absolute; transform: translate(-50%, -50%); border: none; padding: 0; cursor: pointer; }

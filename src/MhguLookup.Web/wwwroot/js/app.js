@@ -15,6 +15,19 @@ window.mhgu = {
     el.scrollIntoView({ block: 'nearest' })
   },
 
+  // Keeps --floating-height on el's parent equal to el's height, for what sticks or scrolls below a floating bar.
+  trackHeight(el) {
+    const parent = el.parentElement
+    const set = () => parent.style.setProperty('--floating-height', `${el.offsetHeight}px`)
+    new ResizeObserver(set).observe(el)
+    set()
+  },
+
+  // Scrolls the detail panel el is in back to its top.
+  scrollDetailToTop(el) {
+    el.closest('.detail')?.scrollTo({ top: 0 })
+  },
+
   // Touch devices can leave a just-tapped nav link focused after navigating, which reads as "still selected".
   blurNav() {
     const el = document.activeElement

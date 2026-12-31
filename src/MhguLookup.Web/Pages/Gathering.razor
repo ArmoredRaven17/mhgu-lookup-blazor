@@ -1,6 +1,7 @@
 @page "/gathering"
 @page "/gathering/{Id}"
 @inherits DataPage
+@inject IJSRuntime JS
 
 <PageTitle>@(Selected?.Name ?? "Gathering") · MHGU LookUp</PageTitle>
 
@@ -15,24 +16,24 @@
         var shown = m.Ranks.FirstOrDefault(r => r.Rank == _rank) ?? m.Ranks[0];
         var open = shown.Areas.FirstOrDefault(x => x.Area == _area);      // null: the full map
         var src = open is null ? $"maps/m{m.Map:00}.png" : $"maps/m{m.Map:00}a{open.Area:00}.png";
-        <div @key="id" style="max-width: 900px">
-            <DetailHeader Title="@m.Name" Sub="Gathering points and what each gives per gather">
-                <BookmarkButton Bookmark="new Bookmark(Type, id, m.Name, path)" />
-            </DetailHeader>
+        <div @key="id">
+            <div class="gather-bar" @ref="_bar">
+                <DetailHeader Title="@m.Name" Sub="Gathering points and what each gives per gather">
+                    <BookmarkButton Bookmark="new Bookmark(Type, id, m.Name, path)" />
+                </DetailHeader>
 
-            <div style="display: flex; gap: 4px; margin-bottom: 14px">
-                @foreach (var r in ranks)
-                {
-                    var rank = r;
-                    <button class="@(r == shown.Rank ? "chip active" : "chip") fs-12" @onclick="() => PickRank(rank)">@r</button>
-                }
-            </div>
+                <div style="display: flex; gap: 4px; margin-bottom: 10px">
+                    @foreach (var r in ranks)
+                    {
+                        var rank = r;
+                        <button class="@(r == shown.Rank ? "chip active" : "chip") fs-12" @onclick="() => PickRank(rank)">@r</button>
+                    }
+                </div>
 
-            <div style="margin-bottom: 14px">
                 <Dropdown Value="@AreaValue(open)" Options="AreaOptions(shown)" OnChange="PickArea" />
             </div>
 
-            <div class="gather-view section">
+            <div class="gather-view section" style="max-width: 900px">
                 <div class="@(open is null ? null : "gather-split")">
                     <div class="gather-side">
                         <GatherMapView @key="src" Src="@src" Alt="@(open?.Name ?? m.Name)" Picked="@_picked?.Number" OnPick="PickPoint"
@@ -43,6 +44,7 @@
                                 <span class="@GatherMapView.KindCss(kind)"><span class="map-pin dot"></span>@kind</span>
                             }
                         </div>
+                        <p class="text-muted fs-12" style="text-align: center">*Nodes can be clicked</p>
                     </div>
                     @if (open is not null)
                     {
@@ -51,9 +53,11 @@
                 </div>
             </div>
 
-            <Section Title="Notes">
-                <NotesBox Target="@(new NoteTarget(Type, id, m.Name, "Locale", path))" />
-            </Section>
+            <div style="max-width: 900px">
+                <Section Title="Notes">
+                    <NotesBox Target="@(new NoteTarget(Type, id, m.Name, "Locale", path))" />
+                </Section>
+            </div>
         </div>
     }
 </ListPage>
@@ -71,6 +75,8 @@
     private int? _area;                 // the area picked in the dropdown; null is the full map
     private GatherTable.Pick? _picked;  // the point picked on a map
     private string? _shownId;
+    private ElementReference _bar;      // the floating title, ranks and area dropdown
+    private string? _trackedBar;
 
     private GatherMap? Selected => _maps.FirstOrDefault(m => m.Map.ToString() == Id);
 
@@ -102,8 +108,18 @@
 
     private void PickRank(string rank) => (_rank, _picked) = (rank, null);
 
-    private void PickArea(string value) =>
+    private async Task PickArea(string value)
+    {
         (_area, _picked) = (value == FullMap ? null : int.Parse(value, CultureInfo.InvariantCulture), null);
+        await JS.InvokeVoidAsync("mhgu.scrollDetailToTop", _bar);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Selected is null || _bar.Id is null || _bar.Id == _trackedBar) return;
+        _trackedBar = _bar.Id;          // each locale's page has its own bar
+        await JS.InvokeVoidAsync("mhgu.trackHeight", _bar);
+    }
 
     // From the full map this opens the point's area too.
     private void PickPoint(GatherMapView.Pin pin) => (_area, _picked) = (pin.Area, new GatherTable.Pick(pin.Number));
