@@ -1,0 +1,82 @@
+@page "/awards"
+@page "/awards/{Id}"
+@inherits DataPage
+
+<PageTitle>@(Selected?.Name ?? "Awards") · MHGU LookUp</PageTitle>
+
+<ListPage Entries="_entries" Base="awards" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
+          Placeholder="Search awards…" EmptyText="@(Error ?? "Select an award from the list.")">
+    @if (Selected is { } a)
+    {
+        var path = $"awards/{a.Id}";
+        <div style="max-width: 720px">
+            <DetailHeader Title="@a.Name" Sub="@a.Category" Icon="@a.Icon">
+                <BookmarkButton Bookmark="new Bookmark(Type, a.Id.ToString(), a.Name, path)" />
+            </DetailHeader>
+            <GameTextView Text="@a.Desc" Class="fs-13" Style="margin: 0 0 14px; font-style: italic" />
+            <div class="card" style="margin-bottom: 12px">
+                <div class="text-muted fs-12" style="margin-bottom: 4px">How to Obtain</div>
+                <div class="fs-13">
+                    @foreach (var part in a.How)
+                    {
+                        @Part(part)
+                    }
+                </div>
+                @if (a.Quests is { } quests)
+                {
+                    <ul class="plain-list fs-13" style="margin-top: 8px">
+                        @foreach (var q in quests)
+                        {
+                            <li><QuestLink Quest="q.Quest" Title="@q.Title" Category="@q.Category" Stars="@q.Stars" /></li>
+                        }
+                    </ul>
+                }
+                @if (a.Monsters is { } monsters)
+                {
+                    <div class="award-monsters fs-13">
+                        @foreach (var m in monsters)
+                        {
+                            <a href="@m.To" class="item-name">
+                                @if (Icons.Monster(m.To?.Split('/')[^1]) is { } icon)
+                                {
+                                    <img src="@icon" alt="" class="icon-18" />
+                                }
+                                @m.Text
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+            <Section Title="Notes">
+                <NotesBox Target="new NoteTarget(Type, a.Id.ToString(), a.Name, Category, path)" />
+            </Section>
+        </div>
+    }
+</ListPage>
+
+@code {
+    private const string Type = "award";
+    private const string Category = "Award";
+
+    [Parameter] public string? Id { get; set; }
+
+    private IReadOnlyList<Award> _awards = [];
+    private IReadOnlyList<ListEntry> _entries = [];
+
+    private Award? Selected => _awards.FirstOrDefault(a => a.Id.ToString() == Id);
+
+    protected override Task OnInitializedAsync() => LoadAsync(async () =>
+    {
+        _awards = await Data.Awards();
+        // Two of Bherna's awards come after the other villages' in the game's numbering; grouped with the rest here.
+        _entries = _awards.GroupBy(a => a.Category).SelectMany(g => g).Select(a => new ListEntry(
+            Key: a.Id.ToString(), Label: a.Name, Group: a.Category, Icon: a.Icon, Search: a.SearchText)).ToList();
+    });
+
+    private static RenderFragment Part(AwardText p) => p switch
+    {
+        { Quest: { } quest } => @<text><QuestLink Quest="quest" Title="@(p.Title ?? "")" Category="@(p.Category ?? "")" Stars="@(p.Stars ?? "")" /></text>,
+        { To: { } to } => @<text><a href="@to">@p.Text</a></text>,
+        _ => @<text>@p.Text</text>,
+    };
+}

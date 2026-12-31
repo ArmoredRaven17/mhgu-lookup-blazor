@@ -309,6 +309,7 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .note-icons img { image-rendering: pixelated; flex-shrink: 0; }
 .plain-list { margin: 0; padding-left: 18px; list-style: disc; }
 .plain-list li { margin-bottom: 2px; }
+.award-monsters { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(180px * var(--text-scale)), 1fr)); gap: 3px 12px; margin-top: 8px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
 .chip {
   background: var(--surface); border: 1px solid var(--border); border-radius: 4px;

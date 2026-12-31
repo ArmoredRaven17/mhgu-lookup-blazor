@@ -31,6 +31,32 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Awards_read_and_their_links_resolve()
+    {
+        var awards = DataFiles.Load("awards.json", Ctx.ListAward);
+        Assert.Equal(Enumerable.Range(0, 132), awards.Select(a => a.Id));
+
+        var quests = DataFiles.Load("quests.json", Ctx.ListQuest).ToDictionary(q => q.Id, q => q.Title);
+        var pages = DataFiles.Load("monsters.json", Ctx.MonsterData).Monsters.Select(m => $"monsters/{m.Id}")
+            .Concat(DataFiles.Load("gathering.json", Ctx.ListGatherMap).Select(m => $"gathering/{m.Map}"))
+            .Concat(Grouping.ArtGroups(DataFiles.Load("arts.json", Ctx.ListHunterArt)).Select(g => $"arts/{g.Key}"))
+            .Concat(awards.Select(a => $"awards/{a.Id}"))
+            .Concat(["canteen", "combos"]).ToHashSet();
+        var icons = Path.Combine(DataFiles.Folder, "..", "icons", "award");
+        Assert.All(awards, a =>
+        {
+            Assert.NotEmpty(a.Name);
+            Assert.NotEmpty(a.Category);
+            Assert.NotEmpty(a.How);
+            Assert.True(File.Exists(Path.Combine(icons, $"{a.Id}.png")), a.Name);
+            Assert.All(a.How, h => Assert.True(h.Text is not null || h.Quest is not null, a.Name));
+            Assert.All(a.How.Concat(a.Monsters ?? []).Where(h => h.To is not null), h => Assert.Contains(h.To!, pages));
+            Assert.All(a.How.Where(h => h.Quest is not null), h => Assert.Equal(quests[h.Quest!.Value], h.Title));
+            Assert.All(a.Quests ?? [], q => Assert.Equal(quests[q.Quest], q.Title));
+        });
+    }
+
+    [Fact]
     public void Weapon_costs_have_their_zenny()
     {
         var weapons = DataFiles.WeaponClassFiles().ToDictionary(f => f, f => DataFiles.Load(f, Ctx.WeaponClass).Weapons);

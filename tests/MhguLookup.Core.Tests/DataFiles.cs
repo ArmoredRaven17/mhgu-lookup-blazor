@@ -16,6 +16,8 @@ internal static class DataFiles
         throw new DirectoryNotFoundException($"No wwwroot/data above {AppContext.BaseDirectory}.");
     });
 
+    public static string Folder => Dir.Value;
+
     public static T Load<T>(string file, JsonTypeInfo<T> type) =>
         JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(Dir.Value, file)), type)
             ?? throw new InvalidDataException($"{file} is empty.");

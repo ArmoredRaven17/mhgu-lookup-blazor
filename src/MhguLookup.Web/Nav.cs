@@ -30,6 +30,7 @@ public static class Nav
         new("canteen", "Canteen"),
         new("palicogear", "Palico Equipment"),
         new("palicoskills", "Palico Skills & Moves"),
+        new("awards", "Awards"),
         new("settings", "Settings"),
         new("help", "Help"),
         new("about", "About"),
@@ -48,5 +49,6 @@ public static class Nav
         ("gathering", "Gathering"),
         ("dish", "Canteen Dishes"),
         ("item", "Items"),
+        ("award", "Awards"),
     ];
 }

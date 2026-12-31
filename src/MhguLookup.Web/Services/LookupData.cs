@@ -34,6 +34,7 @@ public sealed class LookupData(HttpClient http)
     public Task<Canteen> Canteen() => Load("canteen.json", Ctx.Canteen);
     public Task<List<Item>> Items() => Load("items.json", Ctx.ListItem);
     public Task<Palico> Palico() => Load("palico.json", Ctx.Palico);
+    public Task<List<Award>> Awards() => Load("awards.json", Ctx.ListAward);
     public Task<ItemIconMap> ItemIcons() => Load("item-icons.json", Ctx.ItemIconMap);
     public Task<EquipIconMap> EquipIcons() => Load("equip-icons.json", Ctx.EquipIconMap);
     public Task<Dictionary<string, string>> MonsterIcons() => Load("monster-icons.json", Ctx.DictionaryStringString);
