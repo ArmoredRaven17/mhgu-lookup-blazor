@@ -223,6 +223,23 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Every_area_but_four_hidden_ones_is_on_the_whole_map()
+    {
+        var locales = DataFiles.Load("map-areas.json", Ctx.ListLocaleAreas);
+        var gathering = DataFiles.Load("gathering.json", Ctx.ListGatherMap);
+        Assert.Equal(gathering.Select(m => m.Map), locales.Select(l => l.Map));
+        foreach (var (l, m) in locales.Zip(gathering))
+        {
+            Assert.Equal("Base Camp", l.Areas[0].Name);
+            Assert.All(m.Ranks.SelectMany(r => r.Areas), a => Assert.Equal(a.Name, l.Areas.Single(x => x.Area == a.Area).Name));
+            Assert.All(l.Areas.SelectMany(a => a.Exits), e => Assert.Contains(l.Areas, a => a.Area == e.Area));
+        }
+        // The game's whole maps leave these out, and no exit is marked with their number: they open from the dropdown only
+        var hidden = locales.Zip(gathering).SelectMany(p => p.First.Areas.Where(a => a.Shape is null || a.Label is null).Select(a => (p.Second.Name, a.Name)));
+        Assert.Equal([("A. Ridge", "Area 9"), ("Marshlands", "Area 10"), ("Volcano", "Area 11"), ("Desert", "Area 11")], hidden);
+    }
+
+    [Fact]
     public void The_remaining_files_read()
     {
         Assert.Equal(6, DataFiles.Load("styles.json", Ctx.ListStyle).Count);

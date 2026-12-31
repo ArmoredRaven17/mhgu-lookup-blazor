@@ -66,6 +66,31 @@ public sealed class GatherPlaceConverter : ReadOnlyConverter<GatherPlace>
     }
 }
 
+/// <summary><c>[x, y, width, height]</c></summary>
+public sealed class MapBoxConverter : ReadOnlyConverter<MapBox>
+{
+    public override MapBox Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var b = new MapBox(Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return b;
+    }
+}
+
+/// <summary><c>[area it leads to, x, y, width, height]</c></summary>
+public sealed class MapExitConverter : ReadOnlyConverter<MapExit>
+{
+    public override MapExit Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var e = new MapExit(Positional.Int(ref r),
+            new MapBox(Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r)));
+        Positional.End(ref r);
+        return e;
+    }
+}
+
 /// <summary><c>[item id, item name, quantity, percent]</c></summary>
 public sealed class RewardRowConverter : ReadOnlyConverter<RewardRow>
 {

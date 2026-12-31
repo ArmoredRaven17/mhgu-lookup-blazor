@@ -403,6 +403,9 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .map-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0 0 6px; }
 .map-key .map-pin { margin-right: 6px; }
 .gather-point .map-pin { margin-right: 6px; }
+.gather-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-link { cursor: pointer; fill: transparent; }
+.map-link:hover { fill: rgba(255, 255, 255, 0.28); }
 .gather-map .map-pin { position: absolute; transform: translate(-50%, -50%); border: none; padding: 0; cursor: pointer; }
 .gather-map .map-pin.picked { z-index: 1; outline: 2px solid #fff; outline-offset: 1px; }
 .gather-map .map-pin:hover { z-index: 1; }

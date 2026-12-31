@@ -14,7 +14,10 @@
         var path = $"gathering/{id}";
         var ranks = Ranks.Where(r => m.Ranks.Any(x => x.Rank == r)).ToList();
         var shown = m.Ranks.FirstOrDefault(r => r.Rank == _rank) ?? m.Ranks[0];
-        var open = shown.Areas.FirstOrDefault(x => x.Area == _area);      // null: the full map
+        var areas = _areas[m.Map];
+        var open = areas.FirstOrDefault(x => x.Area == _area);              // null: the full map
+        var points = shown.Areas.FirstOrDefault(x => x.Area == _area);      // null too for a base camp with none
+        IReadOnlyList<GatherArea> listed = open is null ? shown.Areas : points is null ? [] : [points];
         var src = open is null ? $"maps/m{m.Map:00}.png" : $"maps/m{m.Map:00}a{open.Area:00}.png";
         <div @key="id">
             <div class="gather-bar" @ref="_bar">
@@ -30,25 +33,29 @@
                     }
                 </div>
 
-                <Dropdown Value="@AreaValue(open)" Options="AreaOptions(shown)" OnChange="PickArea" />
+                <Dropdown Value="@AreaValue(open)" Options="AreaOptions(areas)" OnChange="PickArea" />
             </div>
 
             <div class="gather-view section" style="max-width: 900px">
-                <div class="@(open is null ? null : "gather-split")">
+                <div class="@(points is null ? null : "gather-split")">
                     <div class="gather-side">
                         <GatherMapView @key="src" Src="@src" Alt="@(open?.Name ?? m.Name)" Picked="@_picked?.Number" OnPick="PickPoint"
-                                       Pins="@(open is null ? WholePins(shown) : AreaPins(open))" />
-                        <div class="map-key fs-12">
-                            @foreach (var kind in Kinds.Where(k => (open is null ? shown.Areas : [open]).Any(a => a.Points.Any(p => p.Kind == k))))
-                            {
-                                <span class="@GatherMapView.KindCss(kind)"><span class="map-pin dot"></span>@kind</span>
-                            }
-                        </div>
-                        <p class="text-muted fs-12" style="text-align: center">*Nodes can be clicked</p>
+                                       Pins="@(open is null ? WholePins(shown) : points is null ? [] : AreaPins(points))"
+                                       Links="@(open is null ? WholeLinks(areas) : ExitLinks(open, areas))" OnArea="OpenArea" />
+                        @if (listed.Count > 0)
+                        {
+                            <div class="map-key fs-12">
+                                @foreach (var kind in Kinds.Where(k => listed.Any(a => a.Points.Any(p => p.Kind == k))))
+                                {
+                                    <span class="@GatherMapView.KindCss(kind)"><span class="map-pin dot"></span>@kind</span>
+                                }
+                            </div>
+                            <p class="text-muted fs-12" style="text-align: center">*Nodes can be clicked</p>
+                        }
                     </div>
-                    @if (open is not null)
+                    @if (points is not null)
                     {
-                        <GatherTable @key="open.Area" Area="open" Picked="_picked" />
+                        <GatherTable @key="points.Area" Area="points" Picked="_picked" />
                     }
                 </div>
             </div>
@@ -72,7 +79,8 @@
     private IReadOnlyList<GatherMap> _maps = [];
     private IReadOnlyList<ListEntry> _entries = [];
     private string _rank = "Low Rank";
-    private int? _area;                 // the area picked in the dropdown; null is the full map
+    private Dictionary<int, IReadOnlyList<MapArea>> _areas = [];     // by locale
+    private int? _area;                 // the area picked in the dropdown or on a map; null is the full map
     private GatherTable.Pick? _picked;  // the point picked on a map
     private string? _shownId;
     private ElementReference _bar;      // the floating title, ranks and area dropdown
@@ -88,6 +96,7 @@
 
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
+        _areas = (await Data.MapAreas()).ToDictionary(m => m.Map, m => m.Areas);
         _maps = await Data.Gathering();
         _entries = _maps.Select(m => new ListEntry(
             Key: m.Map.ToString(),
@@ -101,16 +110,20 @@
 
     private const string FullMap = "full";
 
-    private static string AreaValue(GatherArea? a) => a?.Area.ToString(CultureInfo.InvariantCulture) ?? FullMap;
+    private static string AreaValue(MapArea? a) => a?.Area.ToString(CultureInfo.InvariantCulture) ?? FullMap;
 
-    private static List<Dropdown.Option> AreaOptions(GatherRank rank) =>
-        [new(FullMap, "Full Map"), .. rank.Areas.Select(a => new Dropdown.Option(AreaValue(a), a.Name))];
+    private static List<Dropdown.Option> AreaOptions(IReadOnlyList<MapArea> areas) =>
+        [new(FullMap, "Full Map"), .. areas.Select(a => new Dropdown.Option(AreaValue(a), a.Name))];
 
     private void PickRank(string rank) => (_rank, _picked) = (rank, null);
 
-    private async Task PickArea(string value)
+    private Task PickArea(string value) => OpenArea(value == FullMap ? null : int.Parse(value, CultureInfo.InvariantCulture));
+
+    private Task OpenArea(int area) => OpenArea((int?)area);
+
+    private async Task OpenArea(int? area)
     {
-        (_area, _picked) = (value == FullMap ? null : int.Parse(value, CultureInfo.InvariantCulture), null);
+        (_area, _picked) = (area, null);
         await JS.InvokeVoidAsync("mhgu.scrollDetailToTop", _bar);
     }
 
@@ -123,6 +136,12 @@
 
     // From the full map this opens the point's area too.
     private void PickPoint(GatherMapView.Pin pin) => (_area, _picked) = (pin.Area, new GatherTable.Pick(pin.Number));
+
+    private static List<GatherMapView.Link> WholeLinks(IReadOnlyList<MapArea> areas) =>
+        areas.Where(a => a.Label is not null).Select(a => new GatherMapView.Link(a.Area, a.Name, a.Shape, a.Label!)).ToList();
+
+    private static List<GatherMapView.Link> ExitLinks(MapArea from, IReadOnlyList<MapArea> areas) =>
+        from.Exits.Select(e => new GatherMapView.Link(e.Area, areas.First(a => a.Area == e.Area).Name, null, e.Box)).ToList();
 
     // Each area's pins carry the number of the point in the table; the whole map's are plain dots.
     private static List<GatherMapView.Pin> AreaPins(GatherArea a) =>

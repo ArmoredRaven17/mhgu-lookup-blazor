@@ -1,6 +1,21 @@
-@* One of the game's map drawings with its gathering points pinned: numbered pins, or plain dots. *@
+@* One of the game's map drawings with its gathering points pinned: numbered pins, or plain dots.
+   The areas it leads to can be clicked, by their number or, on a whole locale's map, their shape. *@
 <div class="gather-map">
     <img src="@Src" alt="@Alt" />
+    <svg viewBox="0 0 @GatherPlace.MapSize @GatherPlace.MapSize">
+        @foreach (var l in Links)
+        {
+            var link = l;
+            <g class="map-link" @onclick="() => OnArea.InvokeAsync(link.Area)">
+                <title>@l.Name</title>
+                @if (l.Shape is not null)
+                {
+                    <path d="@l.Shape" />
+                }
+                <rect x="@(l.Box.X - Margin)" y="@(l.Box.Y - Margin)" width="@(l.Box.Width + 2 * Margin)" height="@(l.Box.Height + 2 * Margin)" rx="3" />
+            </g>
+        }
+    </svg>
     @foreach (var p in Pins)
     {
         var pin = p;
@@ -14,6 +29,13 @@
     /// <param name="X">In the drawing's own pixels, as is <paramref name="Y"/>.</param>
     public sealed record Pin(int Area, int Number, bool Dot, string Title, string Kind, bool Random, double X, double Y);
 
+    /// <summary>An area to go to.</summary>
+    /// <param name="Shape">Its outline, an SVG path, on a map that shows it.</param>
+    /// <param name="Box">Its number.</param>
+    public sealed record Link(int Area, string Name, string? Shape, MapBox Box);
+
+    private const int Margin = 3;       // around a number, so it is easier to hit
+
     [Parameter, EditorRequired] public string Src { get; set; } = "";
     [Parameter, EditorRequired] public string Alt { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<Pin> Pins { get; set; } = [];
@@ -21,6 +43,9 @@
     /// <summary>The number of the point whose pins are highlighted.</summary>
     [Parameter] public int? Picked { get; set; }
     [Parameter] public EventCallback<Pin> OnPick { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<Link> Links { get; set; } = [];
+    [Parameter] public EventCallback<int> OnArea { get; set; }
 
     /// <summary>The class that sets a point type's colour, <c>--kind</c>.</summary>
     public static string KindCss(string kind) => "kind-" + kind.ToLowerInvariant().Replace(' ', '-');

@@ -3,7 +3,7 @@ using MhguLookup.Core.Json;
 
 namespace MhguLookup.Core.Models;
 
-// monsters.json, quests.json, gathering.json, items.json, combos.json, styles.json
+// monsters.json, quests.json, gathering.json, map-areas.json, items.json, combos.json, styles.json
 
 /// <summary>monsters.json</summary>
 /// <param name="ZoneTypes">The damage types a hit-zone row has, in display order.</param>
@@ -157,6 +157,21 @@ public sealed record GatherPlace(double AreaX, double AreaY, double? WholeX, dou
     /// <summary>Every map drawing is this many pixels wide and high.</summary>
     public const int MapSize = 256;
 }
+
+/// <summary>Where a locale's areas are on its map drawings, base camp included, in the drawings' own pixels.</summary>
+public sealed record LocaleAreas(int Map, IReadOnlyList<MapArea> Areas);
+
+/// <param name="Area">0 is the base camp.</param>
+/// <param name="Shape">Its outline on the whole locale's drawing, an SVG path; null if that does not show it.</param>
+/// <param name="Label">Its number (the base camp's tent) there; null likewise.</param>
+/// <param name="Exits">The numbers at the exits on the area's own drawing.</param>
+public sealed record MapArea(int Area, string Name, string? Shape, MapBox? Label, IReadOnlyList<MapExit> Exits);
+
+[JsonConverter(typeof(MapExitConverter))]
+public sealed record MapExit(int Area, MapBox Box);
+
+[JsonConverter(typeof(MapBoxConverter))]
+public sealed record MapBox(int X, int Y, int Width, int Height);
 
 public sealed record GatherOutcome(int Chance, IReadOnlyList<ChanceItem> Items);
 
