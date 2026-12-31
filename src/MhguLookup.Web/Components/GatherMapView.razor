@@ -1,25 +1,32 @@
-@* One of the game's map drawings with its gathering points pinned: numbered pins, or dots when a pin has no label. *@
+@* One of the game's map drawings with its gathering points pinned: numbered pins, or plain dots. *@
 <div class="gather-map">
     <img src="@Src" alt="@Alt" />
     @foreach (var p in Pins)
     {
-        <span class="@Css(p)" title="@p.Title"
-              style="left: @Pct(p.X); top: @Pct(p.Y)">@p.Label</span>
+        var pin = p;
+        <button type="button" class="@Css(p)" title="@p.Title" style="left: @Pct(p.X); top: @Pct(p.Y)"
+                @onclick="() => OnPick.InvokeAsync(pin)">@(p.Dot ? null : p.Number)</button>
     }
 </div>
 
 @code {
+    /// <param name="Number">The point's number in its area.</param>
     /// <param name="X">In the drawing's own pixels, as is <paramref name="Y"/>.</param>
-    public sealed record Pin(string? Label, string Title, string Kind, bool Random, double X, double Y);
+    public sealed record Pin(int Area, int Number, bool Dot, string Title, string Kind, bool Random, double X, double Y);
 
     [Parameter, EditorRequired] public string Src { get; set; } = "";
     [Parameter, EditorRequired] public string Alt { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<Pin> Pins { get; set; } = [];
 
+    /// <summary>The number of the point whose pins are highlighted.</summary>
+    [Parameter] public int? Picked { get; set; }
+    [Parameter] public EventCallback<Pin> OnPick { get; set; }
+
     /// <summary>The class that sets a point type's colour, <c>--kind</c>.</summary>
     public static string KindCss(string kind) => "kind-" + kind.ToLowerInvariant().Replace(' ', '-');
 
-    private static string Css(Pin p) => $"map-pin {KindCss(p.Kind)}" + (p.Label is null ? " dot" : "") + (p.Random ? " random" : "");
+    private string Css(Pin p) => $"map-pin {KindCss(p.Kind)}" + (p.Dot ? " dot" : "") + (p.Random ? " random" : "")
+        + (p.Number == Picked ? " picked" : "");
 
     private static string Pct(double v) => (v * 100 / GatherPlace.MapSize).ToString("0.##", CultureInfo.InvariantCulture) + "%";
 }

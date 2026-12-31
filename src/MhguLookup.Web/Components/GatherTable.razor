@@ -1,0 +1,83 @@
+@* An area's gathering points as one table: a block of rows per point, its items most likely first. *@
+@inject IJSRuntime JS
+
+<table class="tbl gather-table">
+    <thead>
+        <tr>
+            <th class="tbl-header" style="text-align: left">Point</th>
+            <th class="tbl-header" style="text-align: left">Item</th>
+            <th class="tbl-header num">Qty</th>
+            <th class="tbl-header num">Chance</th>
+        </tr>
+    </thead>
+    @for (var i = 0; i < Area.Points.Count; i++)
+    {
+        var p = Area.Points[i];
+        var number = i + 1;
+        var lists = Lists(p);
+        var rows = lists.Sum(l => l.Items.Count + (l.Label is null ? 0 : 1));
+        var first = true;
+        <tbody @key="number" @ref="_blocks[number - 1]" class="@(Picked?.Number == number ? "picked" : null)">
+            @foreach (var (label, items) in lists)
+            {
+                if (label is not null)
+                {
+                    <tr>
+                        @if (first) { @PointCell(p, number, rows) }
+                        <td class="tbl-cell gather-label" colspan="3">@label</td>
+                    </tr>
+                    first = false;
+                }
+                foreach (var item in items.OrderByDescending(x => x.Percent))
+                {
+                    <tr>
+                        @if (first) { @PointCell(p, number, rows) }
+                        <td class="tbl-cell"><ItemName Name="@item.Name" /></td>
+                        <td class="tbl-cell num">@item.Qty</td>
+                        <td class="tbl-cell num">@(item.Percent)%</td>
+                    </tr>
+                    first = false;
+                }
+            }
+        </tbody>
+    }
+</table>
+
+@code {
+    /// <summary>A pick of a point on the map. Each click makes a new one, so picking the same point again scrolls to it again.</summary>
+    public sealed class Pick(int number)
+    {
+        public int Number { get; } = number;
+    }
+
+    [Parameter, EditorRequired] public GatherArea Area { get; set; } = null!;
+
+    /// <summary>The point to highlight and bring into view.</summary>
+    [Parameter] public Pick? Picked { get; set; }
+
+    private ElementReference[] _blocks = [];
+    private Pick? _scrolledTo;
+
+    protected override void OnParametersSet()
+    {
+        if (_blocks.Length != Area.Points.Count) _blocks = new ElementReference[Area.Points.Count];
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (ReferenceEquals(_scrolledTo, Picked)) return;
+        _scrolledTo = Picked;
+        if (Picked is { } pick) await JS.InvokeVoidAsync("mhgu.keepInView", _blocks[pick.Number - 1]);
+    }
+
+    // A fixed point's one list has no label; a random point's lists carry their chance, a fishing spot's their bait.
+    private static List<(string? Label, IReadOnlyList<ChanceItem> Items)> Lists(GatherPoint p) =>
+        p.Items is { } items ? [(null, items)]
+        : p.Outcomes is { } outcomes ? outcomes.Select(o => ((string?)$"{o.Chance}% of the time", o.Items)).ToList()
+        : (p.Baits ?? []).Select(b => ((string?)b.Bait, b.Items)).ToList();
+
+    private static RenderFragment PointCell(GatherPoint p, int number, int rows) => @<td class="tbl-cell gather-point @GatherMapView.KindCss(p.Kind)" rowspan="@rows">
+        @if (p.At is not null) { <span class="@(p.Random ? "map-pin random" : "map-pin")">@number</span> }<span class="gather-kind">@p.Kind</span>
+        @if (p.Random) { <div class="text-muted fs-11">random point</div> }
+    </td>;
+}
