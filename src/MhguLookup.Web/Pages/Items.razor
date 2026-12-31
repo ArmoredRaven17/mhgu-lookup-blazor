@@ -5,7 +5,8 @@
 <PageTitle>@(Selected?.Name ?? "Items") · MHGU LookUp</PageTitle>
 
 <ListPage Entries="_entries" Base="items" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
-          Placeholder="Search items…" EmptyText="@(Error ?? "Select an item from the list.")">
+          Placeholder="Search items…" EmptyText="@(Error ?? "Select an item from the list.")"
+          Filter="new(_type, _types, EventCallback.Factory.Create<string>(this, SetType))">
     @if (Selected is { } item)
     {
         if (!_ready)
@@ -41,12 +42,12 @@
                         <ItemUses Uses="uses" />
                     </FoldPanel>
                 }
-                @if (_points is { } points)
+                @if (item.Types is { } types)
                 {
-                    <FoldPanel Title="@PointsTitle">
-                        @foreach (var kind in points.Kinds)
+                    <FoldPanel Title="@TypesTitle" Count="types.Count">
+                        @foreach (var type in types)
                         {
-                            <div class="fs-13">@kind materials <span class="text-muted">@points.Each @(points.Each == 1 ? "pt" : "pts")</span></div>
+                            <div class="fs-13">@type <span class="text-muted">Value @item.Value</span></div>
                         }
                     </FoldPanel>
                 }
@@ -61,7 +62,8 @@
 @code {
     private const string Type = "item";
     private const string Category = "Item";
-    private const string PointsTitle = "Material Points";
+    private const string TypesTitle = "Material Types";
+    private const string AllTypes = "all";
 
     [Parameter] public string? Id { get; set; }
 
@@ -77,7 +79,8 @@
     private IReadOnlyList<Combo> _combos = [];
     private Dictionary<string, ItemUseData> _asked = [];
     private IReadOnlyList<(string Title, IReadOnlyList<ItemUses.Use> Uses)> _uses = [];   // the kinds of use the item has
-    private ItemPoints? _points;
+    private string _type = AllTypes;       // the Material Type listed
+    private IReadOnlyList<(string, string)> _types = [(AllTypes, "All items")];
 
     private Item? Selected => _items.FirstOrDefault(i => i.Id.ToString() == Id);
 
@@ -85,16 +88,25 @@
     private List<string> Titles()
     {
         List<string> titles = ["How to obtain", .. _uses.Select(u => u.Title)];
-        if (_points is not null) titles.Add(PointsTitle);
+        if (Selected?.Types is not null) titles.Add(TypesTitle);
         return titles;
     }
 
-    // The game has no item categories, so the items are listed in its own item table order, with no groups.
+    // Listed in the file's order, which is the game's own sort order. Its only grouping of items is the Material Type, and
+    // an item can have several or none, so the types filter the list instead of heading it.
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
-        _items = (await Data.Items()).OrderBy(i => i.Id).ToList();
-        _entries = _items.Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id))).ToList();
+        _items = await Data.Items();
+        _types = [(AllTypes, "All items"), .. Grouping.MaterialTypes(_items).Select(t => (t, t))];
+        SetType(_type);
     });
+
+    private void SetType(string type)
+    {
+        _type = type;
+        _entries = _items.Where(i => type == AllTypes || i.Types?.Contains(type) == true)
+            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id))).ToList();
+    }
 
     // The sources, armor and weapon files are large, so they are only fetched once an item is open. Nothing of the item
     // shows until all are in, so no section appears late and moves the others.
@@ -128,7 +140,6 @@
     {
         if (Selected is not { } item) return;
         var asked = _asked.GetValueOrDefault(item.Id.ToString());
-        _points = asked?.Points;
         var armor = Grouping.ArmorUsing(_sets, item.Name).Select(u => new ItemUses.Use(
             $"armor/{u.Set.Id}", u.Set.Name, Icons.Armor("Chest", u.Set.Rarity),
             $"Rarity {u.Set.Rarity} · {u.Set.Class}{(u.Set.Gender != "Both" ? $" · {u.Set.Gender}" : "")}", u.Takes)).ToList();

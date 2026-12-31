@@ -70,8 +70,11 @@ public class AllDataTests
             Assert.All(u.Value.Requests ?? [], r => Assert.Equal(r.IngredientName, r.Ingredient is { } i ? ingredients[i] : null));
         });
 
-        // Every material-point cost can be paid with some item.
-        var kinds = uses.Values.SelectMany(u => u.Points?.Kinds ?? []).ToHashSet();
+        // Every Material Type a cost asks for has an item that pays it, and every material has a Value.
+        var all = DataFiles.Load("items.json", Ctx.ListItem);
+        Assert.All(all, i => Assert.Equal(i.Types is null, i.Value is null));
+        var kinds = Grouping.MaterialTypes(all);
+        Assert.Equal(["Agnaktor (High Rank)", "Agnaktor (G Rank)"], kinds.Where(k => k.StartsWith("Agnaktor")));
         var costs = DataFiles.Load("armor.json", Ctx.ListArmorSet).SelectMany(s => s.Upgrades.Concat(s.Pieces.Select(p => p.Create ?? [])))
             .SelectMany(m => m).Where(m => m.IsPoints);
         Assert.All(costs, m => Assert.Contains(m.Name, kinds));
