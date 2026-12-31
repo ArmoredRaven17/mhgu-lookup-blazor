@@ -52,6 +52,15 @@ public static class ListView
     /// <summary>What the open state of an entry's group is kept under, and of its part.</summary>
     public static (string Group, string? Part) Folds(ListEntry e) => (e.Group ?? "", e.Part is null ? null : $"{e.Group}\n{e.Part}");
 
+    /// <summary>The headings open once one is clicked: only one group is open at a time, and one part of it.</summary>
+    public static IReadOnlySet<string> Toggle(IReadOnlySet<string> open, ListRow heading)
+    {
+        var (group, part) = Folds(heading.Entry);
+        var closing = open.Contains(heading.Fold!);
+        if (!heading.IsPart) return closing ? new HashSet<string>() : new HashSet<string> { group };
+        return closing ? new HashSet<string> { group } : new HashSet<string> { group, part! };
+    }
+
     /// <summary>
     /// The entries with their headings. With <paramref name="open"/>, headings fold and only what is under an open one shows;
     /// without it, everything shows.

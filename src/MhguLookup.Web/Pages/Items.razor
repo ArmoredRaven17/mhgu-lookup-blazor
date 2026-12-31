@@ -6,8 +6,8 @@
 
 <ListPage Entries="_entries" Base="items" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
           Placeholder="Search items…" EmptyText="@(Error ?? "Select an item from the list.")"
-          FoldGroups="_type == AllTypes"
-          Filter="new(_type, _types, EventCallback.Factory.Create<string>(this, SetType))">
+          FoldGroups="true"
+          Filter="new(_section, _sections, EventCallback.Factory.Create<string>(this, SetSection))">
     @if (Selected is { } item)
     {
         if (!_ready)
@@ -68,7 +68,7 @@
     private const string Category = "Item";
     private const string SourcesTitle = "How to obtain";
     private const string TypesTitle = "Material Types";
-    private const string AllTypes = "all";
+    private const string AllSections = "all";
 
     [Parameter] public string? Id { get; set; }
 
@@ -84,8 +84,8 @@
     private IReadOnlyList<Combo> _combos = [];
     private Dictionary<string, ItemUseData> _asked = [];
     private IReadOnlyList<(string Title, IReadOnlyList<ItemUses.Use> Uses)> _uses = [];   // the kinds of use the item has
-    private string _type = AllTypes;       // the Material Type listed
-    private IReadOnlyList<(string, string)> _types = [(AllTypes, "All items")];
+    private string _section = AllSections;       // the section listed
+    private IReadOnlyList<(string, string)> _sections = [(AllSections, "All items")];
 
     private Item? Selected => _items.FirstOrDefault(i => i.Id.ToString() == Id);
 
@@ -101,20 +101,21 @@
     // A Pilfer Item's description already says where it comes from.
     private static bool HasSources(Item item) => item.Section != "Pilfer Items";
 
-    // Listed in the file's order: by section and part, then the game's own sort order. The game's own grouping is the
-    // Material Type, and an item can have several or none, so the types filter the list instead of heading it.
+    // Listed in the file's order: by section and part, then the game's own sort order.
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
         _items = await Data.Items();
-        _types = [(AllTypes, "All items"), .. Grouping.MaterialTypes(_items).Select(t => (t, t))];
-        SetType(_type);
+        _sections = [(AllSections, "All items"), .. _items.Select(i => i.Section).Distinct().Select(s => (s, s))];
+        SetSection(_section);
     });
 
-    private void SetType(string type)
+    // One section on its own needs no heading: the drop-down names it.
+    private void SetSection(string section)
     {
-        _type = type;
-        _entries = _items.Where(i => type == AllTypes || i.Types?.Contains(type) == true)
-            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id), Group: i.Section, Part: i.Part)).ToList();
+        _section = section;
+        var all = section == AllSections;
+        _entries = _items.Where(i => all || i.Section == section)
+            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id), Group: all ? i.Section : null, Part: i.Part)).ToList();
     }
 
     // The sources, armor and weapon files are large, so they are only fetched once an item is open. Nothing of the item
@@ -122,6 +123,8 @@
     protected override async Task OnParametersSetAsync()
     {
         if (Id is null) return;
+        // A link to an item of another section lists that section.
+        if (_section != AllSections && Selected is { } item && item.Section != _section) SetSection(item.Section);
         FindUses();
         if (_loaded) return;
         // One that failed is tried again on the next item.

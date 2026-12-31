@@ -73,8 +73,7 @@ public class AllDataTests
         // Every Material Type a cost asks for has an item that pays it, and every material has a Value.
         var all = DataFiles.Load("items.json", Ctx.ListItem);
         Assert.All(all, i => Assert.Equal(i.Types is null, i.Value is null));
-        var kinds = Grouping.MaterialTypes(all);
-        Assert.Equal(["Agnaktor (High Rank)", "Agnaktor (G Rank)"], kinds.Where(k => k.StartsWith("Agnaktor")));
+        var kinds = all.SelectMany(i => i.Types ?? []).ToHashSet();
         var costs = DataFiles.Load("armor.json", Ctx.ListArmorSet).SelectMany(s => s.Upgrades.Concat(s.Pieces.Select(p => p.Create ?? [])))
             .SelectMany(m => m).Where(m => m.IsPoints);
         Assert.All(costs, m => Assert.Contains(m.Name, kinds));
@@ -98,7 +97,9 @@ public class AllDataTests
 
         (string, string?) Under(string name) => items.Where(i => i.Name == name).Select(i => (i.Section, i.Part)).Single();
         Assert.Equal(("Ammo and Coatings", "Ammo"), Under("Huskberry"));
+        Assert.Equal(("Ammo and Coatings", "Ammo"), Under("Scatternut"));
         Assert.Equal(("General", "Supply Items"), Under("Map"));
+        Assert.Equal(("Plants and Shrooms", "Herbs"), Under("Felvine"));
         Assert.Equal(("General", null), Under("Fusion Material - Head"));
         Assert.Equal(("Monster Specific Materials", "Redhelm Arzuros"), Under("Redhelm Pelt"));
         Assert.Equal(("Monster Specific Materials", "Seltas"), Under("Seltas Carapace"));

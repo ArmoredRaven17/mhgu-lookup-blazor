@@ -1,6 +1,7 @@
 @* The list + detail shell every lookup tab shares: a resizable, collapsible list panel with an optional
    filter and a search box, and the selected entry's detail beside it. *@
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <div class="list-page">
     <CollapsiblePanel Width="PanelWidth">
@@ -36,9 +37,10 @@
                 if (row.Heading is not null)
                 {
                     var css = row.IsPart ? "list-group part" : "list-group";
-                    if (row.Fold is { } fold)
+                    if (row.Fold is not null)
                     {
-                        <button type="button" class="@css" aria-expanded="@(row.IsOpen ? "true" : "false")" @onclick="() => ToggleGroup(fold)">
+                        @* Keyed, so each heading keeps its own element and _heads stays right. *@
+                        <button @key="@($"fold {row.Fold}")" type="button" class="@css" @ref="_heads[row.Fold]" aria-expanded="@(row.IsOpen ? "true" : "false")" @onclick="() => ToggleGroup(row)">
                             <span>@row.Heading</span>
                             <span class="fold-mark" aria-hidden="true">@(row.IsOpen ? "▾" : "▸")</span>
                         </button>
@@ -126,7 +128,8 @@
     [Parameter] public ListFilter? Filter { get; set; }
 
     /// <summary>
-    /// The group headings open and close, and start closed but for the selected entry's. Searching shows every match.
+    /// The group headings open and close, one at a time, and start closed but for the selected entry's. Searching shows
+    /// every match.
     /// </summary>
     [Parameter] public bool FoldGroups { get; set; }
 
@@ -144,7 +147,9 @@
 
     private string _search = "";
     private readonly HashSet<string> _collapsed = [];
-    private readonly HashSet<string> _open = [];
+    private IReadOnlySet<string> _open = new HashSet<string>();
+    private readonly Dictionary<string, ElementReference> _heads = [];
+    private string? _justOpened;
     private string? _openedFor;
     private IReadOnlyList<ListEntry>? _linesFor;
     private TreeLines _lines = new(new Dictionary<string, Guide[]>(), new HashSet<string>());
@@ -152,18 +157,18 @@
     protected override void OnParametersSet()
     {
         // The branch lines depend only on the entries, so they are rebuilt only when the entries change.
-        if (!ReferenceEquals(_linesFor, Entries))
+        var relisted = !ReferenceEquals(_linesFor, Entries);
+        if (relisted)
         {
             _linesFor = Entries;
             _lines = ListView.BuildTreeLines(Entries);
         }
-        // Another entry was selected, perhaps by a link: open the headings it is under.
-        if (FoldGroups && Selected != _openedFor && Entries.FirstOrDefault(e => e.Key == Selected) is { } selected)
+        // Another entry was selected, perhaps by a link, or the list changed: open the headings the entry is under.
+        if (FoldGroups && (relisted || Selected != _openedFor) && Entries.FirstOrDefault(e => e.Key == Selected) is { } selected)
         {
             _openedFor = Selected;
             var (group, part) = ListView.Folds(selected);
-            _open.Add(group);
-            if (part is not null) _open.Add(part);
+            _open = new HashSet<string>(part is null ? [group] : [group, part]);
         }
     }
 
@@ -172,9 +177,18 @@
 
     private void Open(ListEntry e) => Navigation.NavigateTo($"{Base}/{Uri.EscapeDataString(e.Key)}");
 
-    private void ToggleGroup(string fold)
+    private void ToggleGroup(ListRow heading)
     {
-        if (!_open.Remove(fold)) _open.Add(fold);
+        _open = ListView.Toggle(_open, heading);
+        if (_open.Contains(heading.Fold!)) _justOpened = heading.Fold;
+    }
+
+    // Closing a long group above the opened one can leave its heading off the top of the list.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_justOpened is not { } fold) return;
+        _justOpened = null;
+        ((IJSInProcessRuntime)JS).InvokeVoid("mhgu.keepInView", _heads[fold]);
     }
 
     private void ToggleBranch(string key)

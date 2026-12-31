@@ -9,15 +9,6 @@ public static partial class Grouping
     /// <summary>The quest categories, in the Quests tab's order.</summary>
     public static IReadOnlyList<string> QuestCategories { get; } = ["Village", "Hub", "Special Permit", "Arena", "Event", "Training"];
 
-    private static readonly string[] TypeRanks = ["(Low Rank)", "(High Rank)", "(G Rank)"];
-
-    /// <summary>Every Material Type some item counts as, by name and then rank.</summary>
-    public static IReadOnlyList<string> MaterialTypes(IEnumerable<Item> items) =>
-        items.SelectMany(i => i.Types ?? []).Distinct()
-            .Select(t => (Type: t, Rank: Array.FindIndex(TypeRanks, r => t.EndsWith(r, StringComparison.Ordinal))))
-            .OrderBy(t => t.Rank < 0 ? t.Type : t.Type[..^TypeRanks[t.Rank].Length], StringComparer.Ordinal).ThenBy(t => t.Rank)
-            .Select(t => t.Type).ToList();
-
     /// <summary>The ranks, in order, for the categories listed by rank.</summary>
     public static IReadOnlyList<string> QuestRanks { get; } = ["Village Low Rank", "Low Rank", "High Rank", "G Rank"];
 

@@ -78,6 +78,29 @@ public class ListViewTests
         var (group, part) = ListView.Folds(Grouped[2]);
         Assert.Equal(["A", "1", "X", "Y", "B"], Text(ListView.Rows(Grouped, new HashSet<string> { group })));
         Assert.Equal(["A", "1", "X", "Y", "3", "B"], Text(ListView.Rows(Grouped, new HashSet<string> { group, part! })));
+
+        // One group listed on its own, without its heading.
+        var alone = Grouped[..3].Select(e => e with { Group = null }).ToList();
+        Assert.Equal(["1", "X", "Y"], Text(ListView.Rows(alone, None)));
+        Assert.Equal(["1", "X", "Y", "3"], Text(ListView.Rows(alone, new HashSet<string> { ListView.Folds(alone[2]).Part! })));
+    }
+
+    [Fact]
+    public void Opening_a_heading_closes_the_others()
+    {
+        IReadOnlySet<string> open = None;
+        string[] Click(string heading, int nth = 0)
+        {
+            open = ListView.Toggle(open, ListView.Rows(Grouped, open).Where(r => r.Heading == heading).ElementAt(nth));
+            return Text(ListView.Rows(Grouped, open));
+        }
+
+        Assert.Equal(["A", "1", "X", "Y", "B"], Click("A"));
+        Assert.Equal(["A", "1", "X", "2", "Y", "B"], Click("X"));
+        Assert.Equal(["A", "1", "X", "Y", "3", "B"], Click("Y"));
+        Assert.Equal(["A", "1", "X", "Y", "B"], Click("Y"));
+        Assert.Equal(["A", "B", "Y"], Click("B"));
+        Assert.Equal(["A", "B"], Click("B"));
     }
 
     [Fact]
