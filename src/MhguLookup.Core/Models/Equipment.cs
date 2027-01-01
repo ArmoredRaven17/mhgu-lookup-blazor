@@ -127,4 +127,11 @@ public sealed record ArmorSet(
 public sealed record ArmorPiece(string Slot, string Name, string Desc, int Slots, IReadOnlyList<Amount> Skills, IReadOnlyList<Material>? Create);
 
 /// <param name="Id">Its item id.</param>
-public sealed record Decoration(int Id, string Name, string Desc, int Slots, IReadOnlyList<Amount> Skills, IReadOnlyList<IReadOnlyList<Material>> Recipes);
+public sealed record Decoration(int Id, string Name, string Desc, int Slots, IReadOnlyList<Amount> Skills, IReadOnlyList<IReadOnlyList<Material>> Recipes)
+{
+    /// <summary>The skill it gives; every jewel gives one, and can take from another.</summary>
+    public Amount Gives => Skills.First(s => s.Qty > 0);
+
+    /// <summary>Its name with the skill's in place of its own, as the game ends them: "Antidote Jwl 1" is "Poison Jwl 1".</summary>
+    public string SkillName => $"{Gives.Name} Jwl {Slots}";
+}

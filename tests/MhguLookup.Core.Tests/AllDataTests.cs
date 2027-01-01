@@ -376,6 +376,15 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Every_decoration_can_be_named_by_its_skill()
+    {
+        var decos = DataFiles.Load("decorations.json", Ctx.ListDecoration);
+        Assert.All(decos, d => Assert.Single(d.Skills, s => s.Qty > 0));
+        Assert.All(decos, d => Assert.EndsWith($"Jwl {d.Slots}", d.Name));        // the game's own way to end them
+        Assert.Equal("Poison Jwl 1", decos.Single(d => d.Name == "Antidote Jwl 1").SkillName);
+    }
+
+    [Fact]
     public void Armor_sets_switch_to_their_other_versions()
     {
         var sets = DataFiles.Load("armor.json", Ctx.ListArmorSet);
