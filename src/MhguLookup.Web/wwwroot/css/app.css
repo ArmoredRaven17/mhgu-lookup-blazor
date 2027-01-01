@@ -180,10 +180,10 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .compact .list-item button { background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .compact .list-item-row { gap: 4px; }
 .compact .tree-guides { margin: -3px 0; }
-/* Monsters: as the MHFU LookUp lists them. */
-.monster-list .list-group { padding: 6px 10px 2px; text-transform: none; letter-spacing: normal; border-bottom: none; font-size: calc(12px * var(--text-scale)); }
-.monster-list .list-item { padding-block: 4px; }
-.monster-list .list-item-row { gap: 8px; }
+/* Monsters and armor: as the MHFU LookUp lists them. */
+.plain-list .list-group { padding: 6px 10px 2px; text-transform: none; letter-spacing: normal; border-bottom: none; font-size: calc(12px * var(--text-scale)); }
+.plain-list .list-item { padding-block: 4px; }
+.plain-list .list-item-row { gap: 8px; }
 input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }
 .list-empty { color: var(--muted); padding: 12px; font-size: calc(13px * var(--text-scale)); }
 
@@ -284,6 +284,21 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 .app-list { list-style: none; margin: 0; padding: 0; }
 .app-list li { margin-bottom: 10px; }
 .app-list a, .app-list .here { font-weight: 600; font-size: calc(14px * var(--text-scale)); }
+
+/* A switch: options side by side, the chosen one filled. */
+.segmented { display: flex; width: 100%; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.segmented button {
+  flex: 1; padding: 3px 0; border: none; background: transparent; color: var(--muted); cursor: pointer;
+  font-size: calc(11px * var(--text-scale));
+}
+.segmented .on { background: var(--accent); color: #111; font-weight: 600; }
+.tools > p { width: 100%; }
+
+/* ── Armor ── */
+.armor-table th:nth-child(n+4), .armor-table td:nth-child(n+4), .skill-points th:not(:first-child), .skill-points td:not(:first-child) { text-align: right; }
+.armor-table th, .skill-points th { text-align: left; }
+.armor-table td, .skill-points td { white-space: nowrap; }
+.skill-points .none { color: var(--border); }
 
 /* ── Armor Skills ── */
 .skill-tree { max-width: 760px; }

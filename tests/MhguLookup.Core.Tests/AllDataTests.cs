@@ -349,6 +349,47 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Armor_skills_add_up_as_the_game_adds_them()
+    {
+        var sets = DataFiles.Load("armor.json", Ctx.ListArmorSet);
+        var data = DataFiles.Load("skills.json", Ctx.SkillData);
+        var (trees, skills) = (data.Trees.ToDictionary(t => t.Name), data.Skills.ToDictionary(k => k.Id));
+        // Every skill on armor has a tree but Torso Up, which two of Black Belt X's pieces have: its chest counts three times.
+        Assert.All(sets.SelectMany(s => s.Pieces).SelectMany(p => p.Skills), k => Assert.True(k.Name == "Torso Up" || trees.ContainsKey(k.Name)));
+        var belt = ArmorSets.SkillRows(sets.Single(s => s is { Name: "Black Belt X", Class: "Blademaster" }));
+        Assert.Equal((17, 14), (belt.Single(r => r.Name == "Gloves Off").Total, belt.Single(r => r.Name == "Critical Up").Total));
+        Assert.Equal([null, 12, null, 2, null], belt.Single(r => r.Name == "Critical Up").Points);
+
+        var mosswine = ArmorSets.Activated(sets.Single(s => s.Name == "Mosswine"), trees, skills);
+        Assert.Equal(skills[trees["Gluttony"].Ladder.Last(s => s.Points <= 16).Skill].Name, mosswine.Single().Name);
+        Assert.Contains(sets, s => ArmorSets.Activated(s, trees, skills).Any(a => a.Bad));
+    }
+
+    [Fact]
+    public void Armor_sets_switch_to_their_other_versions()
+    {
+        var sets = DataFiles.Load("armor.json", Ctx.ListArmorSet);
+        string? Version(string name, string cls, string gender, string toCls, string toGender) =>
+            ArmorSets.Version(sets, sets.Single(s => s.Name == name && s.Class == cls && s.Gender == gender), toCls, toGender)?.Name;
+        Assert.Equal("Chaos", Version("Chaoshroom", "Blademaster", "Both", "Gunner", "Female"));
+        Assert.Equal("Storge", Version("Arc", "Blademaster", "Male", "Gunner", "Female"));
+        Assert.Equal("Gammoth", Version("Gammoth", "Gunner", "Female", "Blademaster", "Male"));
+        Assert.Equal("Mosswine", Version("Mosswine", "Both", "Both", "Gunner", "Female"));
+        Assert.Null(Version("Guild Bard", "Blademaster", "Male", "Blademaster", "Female"));
+
+        // Switching there and back returns to the same set, and a class version always exists.
+        Assert.All(sets, s =>
+        {
+            var (cls, gender) = (s.Class == "Gunner" ? "Blademaster" : "Gunner", s.Gender == "Male" ? "Female" : "Male");
+            var other = ArmorSets.Version(sets, s, cls, s.Gender);
+            Assert.NotNull(other);
+            Assert.True(ArmorSets.Fits(other, cls, s.Gender == "Both" ? "Male" : s.Gender) && Math.Abs(other.Sort - s.Sort) <= 2);
+            Assert.Same(s, ArmorSets.Version(sets, other, s.Class, s.Gender));
+            if (ArmorSets.Version(sets, s, s.Class, gender) is { } pair) Assert.Same(s, ArmorSets.Version(sets, pair, s.Class, s.Gender));
+        });
+    }
+
+    [Fact]
     public void Songs_say_how_long_they_last()
     {
         var songs = DataFiles.Load("horn-songs.json", Ctx.HornSongs).Songs.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.First());

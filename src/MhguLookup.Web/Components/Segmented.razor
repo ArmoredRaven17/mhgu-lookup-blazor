@@ -1,0 +1,14 @@
+@* A switch between a few options, side by side. *@
+<div class="segmented" role="group">
+    @foreach (var o in Options)
+    {
+        <button @key="o" type="button" class="@(o == Value ? "on" : null)" aria-pressed="@(o == Value ? "true" : "false")"
+                @onclick="() => OnChange.InvokeAsync(o)">@o</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Options { get; set; } = [];
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> OnChange { get; set; }
+}

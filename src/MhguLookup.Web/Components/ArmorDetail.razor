@@ -1,4 +1,5 @@
-@* An armor set: its stats, each piece's slots, skills and materials, upgrades and descriptions. *@
+@* An armor set as the MHFU LookUp shows one: each piece's stats, the skill points slot by slot, the skills the
+   whole set activates, then materials, upgrades and descriptions. *@
 @inject Icons Icons
 
 @{
@@ -6,101 +7,164 @@
     var id = s.Id.ToString();
     var path = $"armor/{id}";
 }
-<div style="max-width: 860px">
-    <DetailHeader Title="@s.Name" Icon="@Icons.Armor("Chest", s.Rarity)"
+<div style="max-width: 900px">
+    <DetailHeader Title="@s.Name"
                   Sub="@($"Rarity {s.Rarity} · {(s.Class == "Both" ? "Blademaster and Gunner" : s.Class)}{(s.Gender != "Both" ? $" · {s.Gender} only" : "")}")">
         <BookmarkButton Bookmark="new Bookmark(Type, id, s.Name, path)" />
     </DetailHeader>
 
-    <Section Title="Set">
-        <table class="tbl">
+    <div class="scroll-x section">
+        <table class="tbl armor-table">
+            <thead>
+                <tr>
+                    <th class="tbl-header"></th>
+                    @foreach (var h in StatHeads)
+                    {
+                        <th class="tbl-header">@h</th>
+                    }
+                </tr>
+            </thead>
             <tbody>
-                <Row Label="Defense (each piece)">
-                    @s.Defense[0]@(s.Defense.Count > 1 ? $" → {s.Defense[^1]} at Lv {s.Defense.Count}" : "")
-                </Row>
-                <Row Label="Resistances (each piece)">
-                    @for (var i = 0; i < Res.Length; i++)
-                    {
-                        <div>
-                            <span style="color: @GameColors.ElementColor(Res[i]); font-weight: 600">@Res[i]</span>
-                            <Signed Value="s.Res[i]" />
-                        </div>
-                    }
-                </Row>
-                @if (s.Zenny > 0)
+                @foreach (var p in s.Pieces)
                 {
-                    <Row Label="Forge price (each piece)">@(s.Zenny)z</Row>
+                    <tr @key="p.Slot" class="tbl-row">
+                        <td class="tbl-cell">
+                            @if (Icons.Armor(p.Slot, s.Rarity) is { } icon)
+                            {
+                                <img src="@icon" alt="" class="icon-20" />
+                            }
+                        </td>
+                        <td class="tbl-cell">@p.Slot</td>
+                        <td class="tbl-cell">@p.Name</td>
+                        <td class="tbl-cell">@DefenseRange(1)</td>
+                        <td class="tbl-cell"><span class="text-muted"><SlotsText N="p.Slots" /></span></td>
+                        @foreach (var r in s.Res)
+                        {
+                            <td class="tbl-cell"><span class="@Format.SignClass(r)">@r</span></td>
+                        }
+                    </tr>
                 }
-                <Row Label="Skill points (full set)">
-                    @if (_totals.Count == 0)
+                <tr class="tbl-row" style="font-weight: 600">
+                    <td class="tbl-cell"></td>
+                    <td class="tbl-cell">Total</td>
+                    <td class="tbl-cell"></td>
+                    <td class="tbl-cell">@DefenseRange(s.Pieces.Count)</td>
+                    <td class="tbl-cell"></td>
+                    @foreach (var r in s.Res)
                     {
-                        @("—")
+                        <td class="tbl-cell"><span class="@Format.SignClass(r)">@(r * s.Pieces.Count)</span></td>
                     }
-                    @foreach (var (k, v) in _totals)
-                    {
-                        <div>@k <Signed Value="v" /></div>
-                    }
-                </Row>
+                </tr>
             </tbody>
         </table>
-    </Section>
+    </div>
 
-    <Section Title="Stats">
-        <div class="scroll-x">
-            <table class="tbl">
-                <thead><tr>@Headers("Slot", "Piece", "Slots", "Skills")</tr></thead>
-                <tbody>
-                    @foreach (var p in s.Pieces)
-                    {
-                        <tr @key="p.Slot" class="tbl-row">
-                            @PieceCells(p)
-                            <td class="tbl-cell" style="vertical-align: top"><SlotsText N="p.Slots" /></td>
-                            <td class="tbl-cell" style="white-space: nowrap; vertical-align: top">
-                                @foreach (var k in p.Skills)
+    @if (_skills.Count > 0)
+    {
+        <Section Title="Skill Points">
+            <div class="scroll-x">
+                <table class="tbl skill-points">
+                    <thead>
+                        <tr>
+                            <th class="tbl-header">Skill</th>
+                            @foreach (var slot in ArmorSets.Slots)
+                            {
+                                <th class="tbl-header">@slot</th>
+                            }
+                            <th class="tbl-header">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _skills)
+                        {
+                            <tr @key="row.Name" class="tbl-row">
+                                <td class="tbl-cell">
+                                    @if (Trees.TryGetValue(row.Name, out var tree))
+                                    {
+                                        <a href="armorskills/@tree.Id">@row.Name</a>
+                                    }
+                                    else
+                                    {
+                                        @row.Name
+                                    }
+                                </td>
+                                @foreach (var n in row.Points)
                                 {
-                                    <div>@k.Name <Signed Value="k.Qty" /></div>
+                                    <td class="tbl-cell">
+                                        @if (n is { } points)
+                                        {
+                                            @Format.Signed(points)
+                                        }
+                                        else
+                                        {
+                                            <span class="none">—</span>
+                                        }
+                                    </td>
                                 }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </Section>
+                                <td class="tbl-cell" style="font-weight: 600"><Signed Value="row.Total" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Section>
+    }
 
-    <Section Title="Materials">
-        <div class="scroll-x">
-            <table class="tbl">
-                <thead><tr>@Headers("Slot", "Piece", "Materials")</tr></thead>
+    @if (Activated.Count > 0)
+    {
+        <Section Title="Activated Skills">
+            @foreach (var a in Activated)
+            {
+                <div @key="a.Name" class="fs-13 @(a.Bad ? "text-neg" : "text-pos")">@a.Name</div>
+            }
+        </Section>
+    }
+
+    @if (s.Pieces.Any(p => p.Create is { Count: > 0 }))
+    {
+        <Section Title="Materials">
+            <table class="tbl" style="width: 100%">
                 <tbody>
-                    @foreach (var p in s.Pieces)
+                    @foreach (var p in s.Pieces.Where(p => p.Create is { Count: > 0 }))
                     {
                         <tr @key="p.Slot" class="tbl-row">
-                            @PieceCells(p)
-                            <td class="tbl-cell"><Materials List Mats="@(p.Create ?? [])" /></td>
+                            <td class="tbl-cell" style="vertical-align: top; width: 150px"><span class="text-muted">@p.Name</span></td>
+                            <td class="tbl-cell"><Materials Mats="p.Create!" Ids="ItemIds" /></td>
                         </tr>
                     }
                 </tbody>
             </table>
-        </div>
-    </Section>
+            @if (s.Zenny > 0)
+            {
+                <p class="text-muted fs-12" style="margin-top: 4px">Forge price (each piece): @(Format.N(s.Zenny))z</p>
+            }
+        </Section>
+    }
 
     @if (s.Upgrades.Count > 0)
     {
         <Section Title="Upgrades (each piece)">
-            <table class="tbl">
-                <thead><tr>@Headers("Level", "Defense", "Materials")</tr></thead>
-                <tbody>
-                    @for (var i = 0; i < s.Upgrades.Count; i++)
-                    {
-                        <tr class="tbl-row">
-                            <td class="tbl-cell">Lv @(i + 2)</td>
-                            <td class="tbl-cell">@(i + 1 < s.Defense.Count ? s.Defense[i + 1] : "")</td>
-                            <td class="tbl-cell"><Materials Mats="s.Upgrades[i]" /></td>
+            <div class="scroll-x">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th class="tbl-header" style="text-align: left">Level</th>
+                            <th class="tbl-header" style="text-align: right">Defense</th>
+                            <th class="tbl-header" style="text-align: left">Materials</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < s.Upgrades.Count; i++)
+                        {
+                            <tr class="tbl-row">
+                                <td class="tbl-cell" style="white-space: nowrap">Lv @(i + 2)</td>
+                                <td class="tbl-cell" style="text-align: right">@(i + 1 < s.Defense.Count ? s.Defense[i + 1] : "")</td>
+                                <td class="tbl-cell"><Materials Mats="s.Upgrades[i]" Ids="ItemIds" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </Section>
     }
 
@@ -121,38 +185,19 @@
 
 @code {
     private const string Type = "armor";
-    private static readonly string[] Res = ["Fire", "Water", "Thunder", "Ice", "Dragon"];
+    private static readonly string[] StatHeads = ["Slot", "Name", "Def", "Slots", "Fire", "Water", "Thunder", "Ice", "Dragon"];
 
     [Parameter, EditorRequired] public ArmorSet Set { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<ArmorSets.ActiveSkill> Activated { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, SkillTree> Trees { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, int> ItemIds { get; set; } = null!;
 
-    private IReadOnlyList<(string Skill, int Points)> _totals = [];
+    private IReadOnlyList<ArmorSets.SkillRow> _skills = [];
 
-    // Skill points summed over the set, highest first.
-    protected override void OnParametersSet() =>
-        _totals = Set.Pieces.SelectMany(p => p.Skills)
-            .GroupBy(k => k.Name)
-            .Select(g => (g.Key, g.Sum(k => k.Qty)))
-            .OrderByDescending(t => t.Item2)
-            .ToList();
+    protected override void OnParametersSet() => _skills = ArmorSets.SkillRows(Set);
 
-    private static RenderFragment Headers(params string[] names) => @<text>
-        @foreach (var h in names)
-        {
-            <th class="tbl-header" style="text-align: left">@h</th>
-        }
-    </text>;
-
-    // A piece's Slot (with its icon) and name cells, shared by the Stats and Materials tables.
-    private RenderFragment PieceCells(ArmorPiece p) => @<text>
-        <td class="tbl-cell text-muted" style="white-space: nowrap; vertical-align: top">
-            <span style="display: inline-flex; align-items: center; gap: 4px">
-                @if (Icons.Armor(p.Slot, Set.Rarity) is { } icon)
-                {
-                    <img src="@icon" alt="" class="icon-20" />
-                }
-                @p.Slot
-            </span>
-        </td>
-        <td class="tbl-cell" style="white-space: nowrap; vertical-align: top" title="@p.Desc.Replace('\n', ' ')">@p.Name</td>
-    </text>;
+    // Every piece of a set has the same defense and resistances: first level ~ last.
+    private string DefenseRange(int pieces) => Set.Defense.Count > 1 && Set.Defense[^1] > Set.Defense[0]
+        ? $"{Set.Defense[0] * pieces}~{Set.Defense[^1] * pieces}"
+        : $"{Set.Defense[0] * pieces}";
 }
