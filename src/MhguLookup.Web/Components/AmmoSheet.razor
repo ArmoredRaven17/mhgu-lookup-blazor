@@ -1,0 +1,53 @@
+@inherits InfoSheet
+
+@if (Info is null)
+{
+    <p class="text-muted fs-13">Loading…</p>
+    return;
+}
+<p class="text-muted fs-13" style="margin: 0 0 10px">
+    Every bowgun ammo type, what it does, and its per-level stats. Which rounds a gun can load — and to what level — is shown
+    in each Light/Heavy Bowgun's own Ammo table.
+</p>
+<div style="overflow-x: auto">
+    <table class="tbl ammo-sheet" style="width: 100%; min-width: 620px">
+        <thead>
+            <tr>
+                <th class="tbl-header" style="text-align: left">Ammo</th>
+                <th class="tbl-header" style="text-align: left">Lv</th>
+                <th class="tbl-header" style="text-align: right">Pwr</th>
+                <th class="tbl-header" style="text-align: right">Hits</th>
+                <th class="tbl-header" style="text-align: left">Effect</th>
+                <th class="tbl-header" style="text-align: right">Recoil</th>
+                <th class="tbl-header" style="text-align: right">Reload</th>
+            </tr>
+        </thead>
+        @foreach (var a in Info.Ammo)
+        {
+            <tbody>
+                @foreach (var l in a.Levels)
+                {
+                    <tr>
+                        @if (l == a.Levels[0])
+                        {
+                            <td class="tbl-cell" rowspan="@a.Levels.Count" style="vertical-align: top; min-width: 150px">
+                                <div style="color: @(GameColors.AmmoColor(a.Name) ?? "inherit"); font-weight: 600">@a.Name</div>
+                                <div class="text-muted fs-11">@a.Desc</div>
+                            </td>
+                        }
+                        <td class="tbl-cell">@(l.Lv is { } lv ? $"Lv{lv}" : "—")</td>
+                        <td class="tbl-cell" style="text-align: right">@l.Power</td>
+                        <td class="tbl-cell" style="text-align: right">@(l.Hits?.ToString() ?? "—")</td>
+                        <td class="tbl-cell">@(l.EffectText is { Length: > 0 } text ? text : "—")</td>
+                        <td class="tbl-cell" style="text-align: right">@l.Recoil</td>
+                        <td class="tbl-cell" style="text-align: right">@l.Reload</td>
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+</div>
+<p class="text-muted fs-11" style="margin: 10px 0 0">
+    ATP is the gun's Attack. Elemental ammo lands at ×0.95 of the value shown, or ×0.78 in Rapid Fire, and gains less from
+    Attack above 300. Recoil and Reload are the raw scale values (lower is better).
+</p>

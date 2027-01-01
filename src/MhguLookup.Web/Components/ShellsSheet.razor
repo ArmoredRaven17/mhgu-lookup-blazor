@@ -1,0 +1,53 @@
+@inherits InfoSheet
+
+@if (Info is null)
+{
+    <p class="text-muted fs-13">Loading…</p>
+    return;
+}
+<p class="text-muted fs-13" style="margin: 0 0 10px">
+    A gunlance fires shells whose power scales with its shell type and level (the Shelling stat). Each entry is the shell's
+    damage and its fire component, per shell level.
+</p>
+@foreach (var t in Info.Shells)
+{
+    <div class="fs-13" style="margin-bottom: 2px">
+        <span style="color: @GameColors.ShellColor(t.Name); font-weight: 600">@t.Name</span><span class="text-muted"> — @t.Desc</span>
+    </div>
+}
+<div style="overflow-x: auto; margin-top: 10px">
+    <table class="tbl" style="width: 100%; min-width: 560px">
+        <thead>
+            <tr>
+                <th class="tbl-header" style="text-align: left">Shell Lvl</th>
+                @foreach (var c in Columns)
+                {
+                    <th class="tbl-header" style="text-align: left; color: @GameColors.ShellColor(c.Type)">@c.Label</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Info.WyvernsFire.Levels.Count; i++)
+            {
+                var lv = i + 1;
+                <tr class="tbl-row">
+                    <td class="tbl-cell"><span class="text-muted">@lv</span></td>
+                    @foreach (var c in Columns)
+                    {
+                        var v = c.Levels[lv - 1];
+                        <td class="tbl-cell" style="color: @GameColors.ShellColor(c.Type, lv)">@v[0] · @v[1] Fire</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private const string Fire = "Wyvern's Fire";
+
+    private IEnumerable<(string Type, string Label, IReadOnlyList<int[]> Levels)> Columns =>
+        Info!.Shells.Select(t => (t.Name, t.Name, t.Levels))
+            .Append((Fire, Fire, Info.WyvernsFire.Levels))
+            .Append((Fire, $"{Fire} (Long)", Info.WyvernsFire.Long));
+}

@@ -71,6 +71,6 @@
 
     private ListPage.ListFilter ClassFilter => new(ClassId ?? "", _classOptions, EventCallback.Factory.Create<string>(this, ChooseClass));
 
-    // The Hunting Horn list gets a button for every song in the game.
-    private RenderFragment? Tools => ClassId == "w12" ? @<SongsButton /> : null;
+    // Each class's info sheets, as in the MHFU LookUp.
+    private RenderFragment? Tools => ClassId is { } id ? @<WeaponInfoButtons ClassId="@id" /> : null;
 }

@@ -1,0 +1,29 @@
+@* The buttons over a weapon class's list, each opening a sheet of how its numbers work: the MHFU LookUp's set. *@
+
+@if (Gun)
+{
+    <SheetButton Label="Ammo…" Title="Bowgun Ammo"><AmmoSheet /></SheetButton>
+    <SheetButton Label="Recoil & Reload…" Title="Recoil & Reload"><RecoilReloadSheet /></SheetButton>
+}
+else if (ClassId == "w10")
+{
+    <SheetButton Label="Shot Types…" Title="Bow Shot Types"><ShotTypesSheet /></SheetButton>
+}
+else
+{
+    <SheetButton Label="Sharpness…" Title="Sharpness Modifiers"><SharpnessSheet /></SheetButton>
+}
+@if (ClassId == "w09")
+{
+    <SheetButton Label="Shells…" Title="Gunlance Shell Types"><ShellsSheet /></SheetButton>
+}
+@if (ClassId == "w12")
+{
+    <SongsButton />
+}
+
+@code {
+    [Parameter, EditorRequired] public string ClassId { get; set; } = "";
+
+    private bool Gun => ClassId is "w04" or "w06";
+}

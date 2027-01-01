@@ -442,3 +442,10 @@ button.list-group:focus-visible { outline: 2px solid var(--accent); outline-offs
 .help-heading { margin: 16px 0 4px; font-weight: 600; color: var(--accent); font-size: calc(15px * var(--text-scale)); }
 .about p { margin: 0 0 12px; line-height: 1.6; font-size: calc(14px * var(--text-scale)); }
 .about h2 { margin: 20px 0 6px; font-weight: 600; font-size: calc(16px * var(--text-scale)); }
+
+/* ── The Weapons tab's info sheets ── */
+.ammo-sheet tbody + tbody { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.formula {
+  display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 3px 8px; margin: 2px 0 8px; font-family: ui-monospace, monospace; font-size: calc(12px * var(--text-scale));
+}

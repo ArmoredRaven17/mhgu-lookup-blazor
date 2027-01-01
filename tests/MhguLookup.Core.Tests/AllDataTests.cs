@@ -31,6 +31,44 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Weapon_info_covers_every_rating_shot_shell_and_ammo_a_weapon_has()
+    {
+        var info = DataFiles.Load("weapon-info.json", Ctx.WeaponInfo);
+        Assert.Equal(7, info.Sharpness.Count);
+        Assert.Equal([12, 4, 3, 2], info.Bow.Single(t => t.Name == "Rapid").Levels[3]);
+        Assert.Equal([10, 4], info.Shells.Single(t => t.Name == "Normal").Levels[0]);
+        Assert.Equal([30, 10], info.WyvernsFire.Long[0]);
+
+        var shots = info.Bow.SelectMany(t => t.Levels.Select((_, i) => $"{t.Name} Lv{i + 1}")).ToHashSet();
+        var ammo = info.Ammo.SelectMany(a => a.Levels.Select(l => l.Lv is { } lv ? $"{a.Name} Lv{lv}" : a.Name)).ToHashSet();
+        foreach (var w in DataFiles.WeaponClassFiles().SelectMany(f => DataFiles.Load(f, Ctx.WeaponClass).Weapons))
+        {
+            if (w.Shelling is not null) Assert.Contains(w.Shelling, info.Shells.Select(t => t.Name));
+            foreach (var l in w.Levels)
+            {
+                if (l.ShellLv is { } lv) Assert.InRange(lv, 1, info.WyvernsFire.Levels.Count);
+                Assert.All(l.Bow?.Shots ?? [], s => Assert.Contains(s, shots));
+                if (l.Gun is not { } gun) continue;
+                Assert.Contains(gun.Recoil, info.Recoil.Select(r => r.Name));
+                Assert.Contains(gun.Reload, info.Reload.Select(r => r.Name));
+                Assert.All(gun.Ammo.Select(a => a.Name).Concat(gun.Internal.Select(a => a.Ammo)), a => Assert.Contains(a, ammo));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("Flaming S", 0, "Fire — ATP × 0.45")]
+    [InlineData("Crag S", 0, "Fire 30 · Stun 25 · Exhaust 10 · Dmg 25")]
+    [InlineData("Clust S", 2, "Fire 2 · Dmg 25×5")]
+    [InlineData("Poison S", 1, "Poison 50")]
+    [InlineData("Normal S", 0, "")]
+    public void Ammo_effects_read_as_in_the_MHFU_LookUp(string name, int level, string expected)
+    {
+        var info = DataFiles.Load("weapon-info.json", Ctx.WeaponInfo);
+        Assert.Equal(expected, info.Ammo.Single(a => a.Name == name).Levels[level].EffectText);
+    }
+
+    [Fact]
     public void Awards_read_and_their_links_resolve()
     {
         var awards = DataFiles.Load("awards.json", Ctx.ListAward);

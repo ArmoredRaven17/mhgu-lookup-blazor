@@ -1,0 +1,38 @@
+@inherits InfoSheet
+
+@if (Info is null)
+{
+    <p class="text-muted fs-13">Loading…</p>
+    return;
+}
+<p class="text-muted fs-13" style="margin: 0 0 10px">
+    Each charge level of a bow fires one of these shot types at a level. The pattern is the power of each arrow / hit.
+</p>
+@foreach (var t in Info.Bow)
+{
+    <div style="margin-bottom: 14px">
+        <p class="fs-14" style="margin: 0 0 4px">
+            <span style="color: @GameColors.ShotTypeColor(t.Name); font-weight: 600">@t.Name</span><span class="text-muted"> — @t.Desc</span>
+        </p>
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th class="tbl-header" style="text-align: left; width: 60px">Level</th>
+                    <th class="tbl-header" style="text-align: left; width: 160px">Pattern</th>
+                    <th class="tbl-header" style="text-align: left">Hits</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < t.Levels.Count; i++)
+                {
+                    var color = $"color: {GameColors.ShotColor($"{t.Name} Lv{i + 1}")}";
+                    <tr class="tbl-row">
+                        <td class="tbl-cell" style="@color">Lv @(i + 1)</td>
+                        <td class="tbl-cell" style="@color">@string.Join('-', t.Levels[i])</td>
+                        <td class="tbl-cell" style="@color">@t.Levels[i].Length</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

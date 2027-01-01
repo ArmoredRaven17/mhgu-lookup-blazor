@@ -1,0 +1,15 @@
+@* A button that opens its content in a dialog. The content is built when the dialog opens. *@
+
+<button class="chip fs-12" @onclick="() => _open = true">@Label</button>
+@if (_open)
+{
+    <Modal Title="@Title" OnClose="() => _open = false">@ChildContent</Modal>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    private bool _open;
+}

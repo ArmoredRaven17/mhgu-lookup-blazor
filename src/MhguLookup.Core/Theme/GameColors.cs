@@ -41,6 +41,30 @@ public static partial class GameColors
         return rgb is { } c ? $"rgb({c.R},{c.G},{c.B})" : null;
     }
 
+    /// <summary>A Bow shot type's own colour, for its heading.</summary>
+    public static string? ShotTypeColor(string type) => type switch
+    {
+        "Rapid" => "#6A9CFF",
+        "Spread" => "#66CC66",
+        "Pierce" => "#FF6A6A",
+        "Heavy" => ShotColor("Heavy Lv5"),
+        _ => null,
+    };
+
+    /// <summary>A Gunlance shell type's colour, paler at Lv1 and stronger at Lv5; without a level, the type's own for its heading.</summary>
+    public static string? ShellColor(string type, int? lv = null)
+    {
+        if (type is "Normal" or "Wide" or "Long")
+        {
+            var shot = type switch { "Normal" => "Rapid", "Wide" => "Spread", _ => "Pierce" };
+            return lv is null ? ShotTypeColor(shot) : ShotColor($"{shot} Lv{lv}");
+        }
+        if (type != "Wyvern's Fire") return null;
+        if (lv is null) return "#FF9F4D";
+        var t = (Math.Clamp(lv.Value, 1, 5) - 1) / 4.0;
+        return $"rgb(255,{(int)Math.Round(0xCF + (0x8A - 0xCF) * t)},{(int)Math.Round(0xA0 + (0x2E - 0xA0) * t)})";
+    }
+
     private static readonly (Regex Pattern, string Color)[] Coatings =
     [
         (new("^Power"), "#FF5252"), (new("^Poison"), "#B060E0"), (new("^Para"), "#F5C400"), (new("^Sleep"), "#7FD8F0"),

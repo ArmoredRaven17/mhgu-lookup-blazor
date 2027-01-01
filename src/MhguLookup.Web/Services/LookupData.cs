@@ -23,6 +23,7 @@ public sealed class LookupData(HttpClient http)
     public Task<WeaponIndex> WeaponIndex() => Load("weapons.json", Ctx.WeaponIndex);
     public Task<WeaponClass> WeaponClass(string id) => Load($"weapons/{id}.json", Ctx.WeaponClass);
     public Task<HornSongs> HornSongs() => Load("horn-songs.json", Ctx.HornSongs);
+    public Task<WeaponInfo> WeaponInfo() => Load("weapon-info.json", Ctx.WeaponInfo);
     public Task<List<ArmorSet>> Armor() => Load("armor.json", Ctx.ListArmorSet);
     public Task<List<Decoration>> Decorations() => Load("decorations.json", Ctx.ListDecoration);
     public Task<MonsterData> Monsters() => Load("monsters.json", Ctx.MonsterData);

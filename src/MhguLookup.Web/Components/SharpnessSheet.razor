@@ -1,0 +1,35 @@
+@inherits InfoSheet
+
+@if (Info is null)
+{
+    <p class="text-muted fs-13">Loading…</p>
+    return;
+}
+<p class="text-muted fs-13" style="margin: 0 0 10px">
+    On blademaster weapons, sharpness scales how much damage lands. Each colour applies a multiplier — separately to Raw
+    (physical) and Element damage — that rises as sharpness improves from Red to Purple.
+</p>
+<table class="tbl" style="width: 100%; max-width: 420px">
+    <thead>
+        <tr>
+            <th class="tbl-header" style="text-align: left">Sharpness</th>
+            <th class="tbl-header" style="text-align: right">Raw</th>
+            <th class="tbl-header" style="text-align: right">Element</th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (var i = 0; i < Info.Sharpness.Count; i++)
+        {
+            var s = Info.Sharpness[i];
+            <tr class="tbl-row">
+                <td class="tbl-cell" style="color: @GameColors.SharpColors[i]; font-weight: 600">@GameColors.SharpNames[i]</td>
+                <td class="tbl-cell" style="text-align: right">@Times(s.Raw)</td>
+                <td class="tbl-cell" style="text-align: right">@Times(s.Element)</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private static string Times(double x) => "×" + x.ToString("0.00##", System.Globalization.CultureInfo.InvariantCulture);
+}

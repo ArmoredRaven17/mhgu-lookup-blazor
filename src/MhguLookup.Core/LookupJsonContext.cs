@@ -18,6 +18,7 @@ namespace MhguLookup.Core;
 [JsonSerializable(typeof(WeaponIndex))]
 [JsonSerializable(typeof(WeaponClass))]
 [JsonSerializable(typeof(HornSongs))]
+[JsonSerializable(typeof(WeaponInfo))]
 [JsonSerializable(typeof(List<ArmorSet>))]
 [JsonSerializable(typeof(List<Decoration>))]
 [JsonSerializable(typeof(MonsterData))]

@@ -1,0 +1,62 @@
+@inherits InfoSheet
+
+@if (Info is null)
+{
+    <p class="text-muted fs-13">Loading…</p>
+    return;
+}
+<p class="text-muted fs-13" style="margin: 0 0 10px">
+    Every round has a raw Recoil and Reload value (see the Bowgun Ammo sheet). Subtract the gun's own rating value, then read
+    the effective rating from the band. Lower is better.
+</p>
+<p class="fs-14" style="margin: 0 0 2px; font-weight: 600">Recoil</p>
+<div class="formula">Adjusted = Ammo Recoil − Bowgun Recoil Value</div>
+<div class="flex-wrap-top" style="margin-bottom: 16px">
+    @Values("Gun Recoil", Info.Recoil)
+    <table class="tbl">
+        <thead><tr><th class="tbl-header" style="text-align: left">Adjusted</th><th class="tbl-header" style="text-align: left">Rating</th></tr></thead>
+        <tbody>
+            @foreach (var (adjusted, rating) in RecoilBands)
+            {
+                <tr class="tbl-row"><td class="tbl-cell">@adjusted</td><td class="tbl-cell">@rating</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p class="fs-14" style="margin: 0 0 2px; font-weight: 600">Reload</p>
+<div class="formula">Adjusted = Ammo Reload − Bowgun Reload Value</div>
+<div class="flex-wrap-top">
+    @Values("Gun Reload", Info.Reload)
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th class="tbl-header" style="text-align: left">Adjusted</th>
+                <th class="tbl-header" style="text-align: left">Rating</th>
+                <th class="tbl-header" style="text-align: left">Reload Speed</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var (adjusted, rating, speed) in ReloadBands)
+            {
+                <tr class="tbl-row"><td class="tbl-cell">@adjusted</td><td class="tbl-cell">@rating</td><td class="tbl-cell"><span class="text-muted">@speed</span></td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    // Where the game's code splits the adjusted values (mhgu-lookup tools/build_weapon_info.py); the ratings are the MHFU LookUp's names.
+    private static readonly (string, string)[] RecoilBands = [("≤ 8", "Recoilless"), ("9 – 10", "Weak Recoil"), ("11 +", "Strong Recoil")];
+    private static readonly (string, string, string)[] ReloadBands = [("≤ 4", "Fast", "×1.25"), ("5 – 7", "Medium", "×1"), ("8 +", "Slow", "×0.75")];
+
+    private RenderFragment Values(string header, IReadOnlyList<Amount> rows) =>
+        @<table class="tbl">
+            <thead><tr><th class="tbl-header" style="text-align: left">@header</th><th class="tbl-header" style="text-align: right">Value</th></tr></thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr class="tbl-row"><td class="tbl-cell">@r.Name</td><td class="tbl-cell" style="text-align: right">@(r.Qty < 0 ? $"−{-r.Qty}" : r.Qty)</td></tr>
+                }
+            </tbody>
+        </table>;
+}
