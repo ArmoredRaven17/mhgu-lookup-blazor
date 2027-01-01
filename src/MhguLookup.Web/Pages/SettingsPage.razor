@@ -1,4 +1,5 @@
 @page "/settings"
+@inherits DataPage
 @inject UiSettings Settings
 
 <PageTitle>Settings · MHGU LookUp</PageTitle>
@@ -15,6 +16,13 @@
         <p class="fs-13" style="margin-bottom: 6px">Text size</p>
         <Dropdown Value="@Settings.TextScale.ToString(CultureInfo.InvariantCulture)" Options="ScaleOptions" OnChange="SetTextScale" />
         <p class="hint">Grows text only — not a page zoom, so the layout stays put.</p>
+
+        <p class="fs-13" style="margin: 16px 0 6px">App icon (browser tab)</p>
+        @if (!Loading)
+        {
+            <Dropdown Value="@Settings.AppIcon" Options="_appIcons" OnChange="Settings.SetAppIcon" />
+        }
+        <p class="hint">Sets the favicon shown in the browser tab.</p>
 
         <p class="fs-13" style="margin: 16px 0 6px">App colour (background theme)</p>
         <div style="margin-bottom: 12px">
@@ -39,6 +47,14 @@
     // The accent choices are the presets' swatch colours.
     private static readonly IReadOnlyList<Dropdown.Option> AccentOptions =
         Appearance.Presets.Select(p => new Dropdown.Option(p.Swatch, p.Name, p.Swatch)).ToList();
+
+    // The app's own icon, then the large monsters by name.
+    private IReadOnlyList<Dropdown.Option> _appIcons = [new("", "MHGU LookUp", Icon: UiSettings.DefaultAppIcon)];
+
+    protected override Task OnInitializedAsync() => LoadAsync(async () =>
+        _appIcons = [.. _appIcons, .. (await Data.Monsters()).Monsters
+            .Where(m => !m.Small).OrderBy(m => m.Name, StringComparer.Ordinal)
+            .Select(m => new Dropdown.Option(m.Id, m.Name, Icon: Icons.Monster(m.Id)))]);
 
     // The saved accent, as one of the choices (the first when it matches none).
     private string AccentValue =>

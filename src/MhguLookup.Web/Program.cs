@@ -16,6 +16,8 @@ builder.Services.AddSingleton<Bookmarks>();
 builder.Services.AddSingleton<Notes>();
 
 var host = builder.Build();
-host.Services.GetRequiredService<UiSettings>().ApplySaved();
+var settings = host.Services.GetRequiredService<UiSettings>();
+settings.ApplySaved();
 await host.Services.GetRequiredService<Icons>().LoadAsync();   // ~120 KB, fetched behind the loading screen
+settings.ApplyAppIcon();
 await host.RunAsync();

@@ -1,11 +1,12 @@
 ﻿@inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager Navigation
+@inject UiSettings Settings
 @inject IJSRuntime JS
 
 <div class="shell">
     <nav class="topbar">
-        <div class="topbar-title">MHGU LookUp</div>
+        <div class="topbar-title"><img src="@Settings.AppIconSrc" alt="" width="26" height="26" style="object-fit: contain" />MHGU LookUp</div>
 
         <div class="nav-tabs">
             @foreach (var item in Nav.Items)
@@ -33,10 +34,18 @@
 @code {
     private bool _linksOpen;
 
-    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        Settings.Changed += StateHasChanged;
+    }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
         ((IJSInProcessRuntime)JS).InvokeVoid("mhgu.blurNav");
 
-    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        Settings.Changed -= StateHasChanged;
+    }
 }

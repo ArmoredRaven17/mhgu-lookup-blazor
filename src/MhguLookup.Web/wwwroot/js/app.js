@@ -6,6 +6,11 @@ window.mhgu = {
     document.documentElement.style.setProperty(name, value)
   },
 
+  // The browser tab's icon.
+  setFavicon(href) {
+    document.querySelector("link[rel='icon']").href = href
+  },
+
   scrollToId(id) {
     document.getElementById(id)?.scrollIntoView({ block: 'start' })
   },

@@ -1,10 +1,11 @@
-@* A select replacement that shows each option's colour swatch, both closed and open (a native option can't). *@
+@* A select replacement that shows each option's colour swatch or icon, both closed and open (a native option can't). *@
 @implements IDisposable
 
 <div class="dropdown" @onfocusout="OnFocusOut" @onkeydown="OnKeyDown">
     <button type="button" class="dropdown-button" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")"
             @onclick="() => _open = !_open">
         @Swatch(Current?.Swatch)
+        @Picture(Current?.Icon)
         <span class="clip-text dropdown-label">@(Current?.Label ?? Value)</span>
         <span class="text-muted fs-11">@(_open ? "▴" : "▾")</span>
     </button>
@@ -17,6 +18,7 @@
                 <button type="button" role="option" aria-selected="@(o.Value == Value ? "true" : "false")"
                         class="@(o.Value == Value ? "menu-row selected" : "menu-row")" @onclick="() => Choose(option)">
                     @Swatch(o.Swatch)
+                    @Picture(o.Icon)
                     <span class="clip-text">@o.Label</span>
                 </button>
             }
@@ -25,7 +27,7 @@
 </div>
 
 @code {
-    public sealed record Option(string Value, string Label, string? Swatch = null);
+    public sealed record Option(string Value, string Label, string? Swatch = null, string? Icon = null);
 
     [Parameter, EditorRequired] public string Value { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<Option> Options { get; set; } = [];
@@ -66,6 +68,17 @@
         builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", "swatch");
         builder.AddAttribute(2, "style", $"background: {color}");
+        builder.CloseElement();
+    };
+
+    private static RenderFragment Picture(string? src) => builder =>
+    {
+        if (src is null) return;
+        builder.OpenElement(0, "img");
+        builder.AddAttribute(1, "class", "dropdown-icon");
+        builder.AddAttribute(2, "loading", "lazy");
+        builder.AddAttribute(3, "src", src);
+        builder.AddAttribute(4, "alt", "");
         builder.CloseElement();
     };
 }

@@ -6,13 +6,14 @@ using Microsoft.JSInterop;
 namespace MhguLookup.Web.Services;
 
 /// <summary>
-/// The persisted UI settings: colours, text size, and the list panel's width and collapsed state.
+/// The persisted UI settings: colours, app icon, text size, and the list panel's width and collapsed state.
 /// The list panel state is global, not per tab, so collapsing it on one tab keeps it collapsed everywhere.
 /// </summary>
-public sealed class UiSettings(LocalStore store, IJSRuntime js)
+public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
 {
     private const string SurfaceKey = "surface";
     private const string AccentKey = "accent";
+    private const string AppIconKey = "app-icon";
     private const string TextScaleKey = "text-scale";
     private const string CollapsedKey = "section-collapsed";
     private const string PanelClosedKey = "panel-closed-";
@@ -33,6 +34,15 @@ public sealed class UiSettings(LocalStore store, IJSRuntime js)
 
     /// <summary>The accent colour, as #RRGGBB.</summary>
     public string Accent => Appearance.ClampHex(store.Get(AccentKey) ?? Appearance.DefaultAccent);
+
+    /// <summary>The app's own icon.</summary>
+    public const string DefaultAppIcon = "app-icon.png";
+
+    /// <summary>The id of the monster whose icon the app wears, or "" for the app's own.</summary>
+    public string AppIcon => store.Get(AppIconKey) ?? "";
+
+    /// <summary>The icon by the app's title and on the browser tab.</summary>
+    public string AppIconSrc => icons.Monster(AppIcon) ?? DefaultAppIcon;
 
     /// <summary>The Text Size choices: text only, not a page zoom, so the layout stays put.</summary>
     public static IReadOnlyList<(double Value, string Label)> TextScales { get; } =
@@ -59,6 +69,16 @@ public sealed class UiSettings(LocalStore store, IJSRuntime js)
         SetCssVariables(Appearance.AccentVariables(h));
     }
 
+    public void SetAppIcon(string monsterId)
+    {
+        store.Set(AppIconKey, monsterId);
+        ApplyAppIcon();
+        Changed?.Invoke();   // the title bar shows it too
+    }
+
+    /// <summary>Put the app's icon on the browser tab. At start, called once the icons are loaded.</summary>
+    public void ApplyAppIcon() => Js.InvokeVoid("mhgu.setFavicon", AppIconSrc);
+
     public void SetTextScale(double scale)
     {
         store.Set(TextScaleKey, scale.ToString(CultureInfo.InvariantCulture));
@@ -66,11 +86,12 @@ public sealed class UiSettings(LocalStore store, IJSRuntime js)
         Changed?.Invoke();   // the list panel's width follows the text size
     }
 
-    /// <summary>Back to the default colours and text size.</summary>
+    /// <summary>Back to the default colours, icon and text size.</summary>
     public void Reset()
     {
         SetSurface(Appearance.DefaultSurface);
         SetAccent(Appearance.DefaultAccent);
+        SetAppIcon("");
         SetTextScale(1);
     }
 
