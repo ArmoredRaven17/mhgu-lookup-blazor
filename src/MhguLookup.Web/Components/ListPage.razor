@@ -24,6 +24,16 @@
         <div class="panel-bar">
             <input type="search" class="panel-input" placeholder="@Placeholder" aria-label="@Placeholder"
                    @bind="_search" @bind:event="oninput" />
+            @if (JumpTo is not null)
+            {
+                <select @ref="_jump" class="panel-input jump" aria-label="@JumpTo" @onchange="Jump">
+                    <option value="" selected disabled>@JumpTo</option>
+                    @foreach (var group in ListView.Filter(Entries, _search, _collapsed).Select(e => e.Group).OfType<string>().Distinct())
+                    {
+                        <option @key="group" value="@GroupId(group)">@group</option>
+                    }
+                </select>
+            }
         </div>
 
         <div class="list-scroll">
@@ -31,27 +41,16 @@
                 var shown = ListView.Filter(Entries, _search, _collapsed);
                 var searching = !string.IsNullOrWhiteSpace(_search);
             }
-            @foreach (var row in ListView.Rows(shown, FoldGroups && !searching ? _open : null))
+            @foreach (var row in ListView.Rows(shown))
             {
                 var entry = row.Entry;
                 if (row.Heading is not null)
                 {
-                    var css = row.IsPart ? "list-group part" : "list-group";
-                    if (row.Fold is not null)
-                    {
-                        @* Keyed, so each heading keeps its own element and _heads stays right. *@
-                        <button @key="@($"fold {row.Fold}")" type="button" class="@css" @ref="_heads[row.Fold]" aria-expanded="@(row.IsOpen ? "true" : "false")" @onclick="() => ToggleGroup(row)">
-                            <span>@row.Heading</span>
-                            <span class="fold-mark" aria-hidden="true">@(row.IsOpen ? "▾" : "▸")</span>
-                        </button>
-                    }
-                    else
-                    {
-                        <div class="@css" style="@(row.IsPart || entry.GroupColor is null ? null : $"color: {entry.GroupColor}")">@row.Heading</div>
-                    }
+                    <div id="@(JumpTo is null || row.IsPart ? null : GroupId(row.Heading))" class="@(row.IsPart ? "list-group part" : "list-group")"
+                         style="@(row.IsPart || entry.GroupColor is null ? null : $"color: {entry.GroupColor}")">@row.Heading</div>
                     continue;
                 }
-                <button @key="entry.Key" class="@(entry.Key == Selected ? "list-item active" : "list-item")"
+                <button @key="entry.Key" id="@(JumpTo is null ? null : $"entry-{entry.Key}")" class="@(entry.Key == Selected ? "list-item active" : "list-item")"
                         style="padding-left: @(IndentPx(entry, searching))px"
                         @onclick="() => Open(entry)">
                     <span class="list-item-row">
@@ -76,7 +75,7 @@
                         }
                         @if (entry.Icon is not null)
                         {
-                            <img src="@entry.Icon" alt="" style="width: calc(22px * var(--text-scale)); height: calc(22px * var(--text-scale)); image-rendering: pixelated; flex-shrink: 0" />
+                            <img src="@entry.Icon" alt="" loading="lazy" style="width: calc(22px * var(--text-scale)); height: calc(22px * var(--text-scale)); image-rendering: pixelated; flex-shrink: 0" />
                         }
                         <span>
                             @entry.Label
@@ -131,11 +130,8 @@
     [Parameter] public int PanelWidth { get; set; } = 250;
     [Parameter] public ListFilter? Filter { get; set; }
 
-    /// <summary>
-    /// The group headings open and close, one at a time, and start closed but for the selected entry's. Searching shows
-    /// every match.
-    /// </summary>
-    [Parameter] public bool FoldGroups { get; set; }
+    /// <summary>The label of a drop-down under the search box that scrolls the list to a group's heading, for a long list.</summary>
+    [Parameter] public string? JumpTo { get; set; }
 
     /// <summary>Buttons under the filter (a weapon class's info sheets).</summary>
     [Parameter] public RenderFragment? Tools { get; set; }
@@ -151,28 +147,18 @@
 
     private string _search = "";
     private readonly HashSet<string> _collapsed = [];
-    private IReadOnlySet<string> _open = new HashSet<string>();
-    private readonly Dictionary<string, ElementReference> _heads = [];
-    private string? _justOpened;
-    private string? _openedFor;
+    private ElementReference _jump;
+    private string? _shownFor;       // the selected entry the list was last scrolled to
     private IReadOnlyList<ListEntry>? _linesFor;
     private TreeLines _lines = new(new Dictionary<string, Guide[]>(), new HashSet<string>());
 
     protected override void OnParametersSet()
     {
         // The branch lines depend only on the entries, so they are rebuilt only when the entries change.
-        var relisted = !ReferenceEquals(_linesFor, Entries);
-        if (relisted)
+        if (!ReferenceEquals(_linesFor, Entries))
         {
             _linesFor = Entries;
             _lines = ListView.BuildTreeLines(Entries);
-        }
-        // Another entry was selected, perhaps by a link, or the list changed: open the headings the entry is under.
-        if (FoldGroups && (relisted || Selected != _openedFor) && Entries.FirstOrDefault(e => e.Key == Selected) is { } selected)
-        {
-            _openedFor = Selected;
-            var (group, part) = ListView.Folds(selected);
-            _open = new HashSet<string>(part is null ? [group] : [group, part]);
         }
     }
 
@@ -181,18 +167,16 @@
 
     private void Open(ListEntry e) => Navigation.NavigateTo($"{Base}/{Uri.EscapeDataString(e.Key)}");
 
-    private void ToggleGroup(ListRow heading)
-    {
-        _open = ListView.Toggle(_open, heading);
-        if (_open.Contains(heading.Fold!)) _justOpened = heading.Fold;
-    }
+    private static string GroupId(string group) => "group-" + group.Replace(' ', '-');
 
-    // Closing a long group above the opened one can leave its heading off the top of the list.
+    private void Jump(ChangeEventArgs e) => ((IJSInProcessRuntime)JS).InvokeVoid("mhgu.jumpTo", _jump, e.Value?.ToString());
+
+    // An entry opened by a link can be far down a long list.
     protected override void OnAfterRender(bool firstRender)
     {
-        if (_justOpened is not { } fold) return;
-        _justOpened = null;
-        ((IJSInProcessRuntime)JS).InvokeVoid("mhgu.keepInView", _heads[fold]);
+        if (JumpTo is null || Loading || Entries.Count == 0 || Selected == _shownFor) return;
+        _shownFor = Selected;
+        if (Selected is not null) ((IJSInProcessRuntime)JS).InvokeVoid("mhgu.keepIdInView", $"entry-{Selected}");
     }
 
     private void ToggleBranch(string key)

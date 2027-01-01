@@ -17,7 +17,17 @@ window.mhgu = {
 
   // Scrolls only when the element is out of sight.
   keepInView(el) {
-    el.scrollIntoView({ block: 'nearest' })
+    el?.scrollIntoView({ block: 'nearest' })
+  },
+
+  keepIdInView(id) {
+    this.keepInView(document.getElementById(id))
+  },
+
+  // Scrolls to what a "Jump to…" drop-down names, and puts the drop-down back to its label.
+  jumpTo(select, id) {
+    this.scrollToId(id)
+    select.value = ''
   },
 
   // Keeps --floating-height on el's parent equal to el's height, for what sticks or scrolls below a floating bar.

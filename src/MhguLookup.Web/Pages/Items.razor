@@ -6,8 +6,7 @@
 
 <ListPage Entries="_entries" Base="items" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
           Placeholder="Search items…" EmptyText="@(Error ?? "Select an item from the list.")"
-          FoldGroups="true"
-          Filter="new(_section, _sections, EventCallback.Factory.Create<string>(this, SetSection))">
+          JumpTo="Jump to category…">
     @if (Selected is { } item)
     {
         if (!_ready)
@@ -89,7 +88,6 @@
     private const string Category = "Item";
     private const string SourcesTitle = "How to obtain";
     private const string TypesTitle = "Material Types";
-    private const string AllSections = "all";
     private const int BookOfCombos = 1;
 
     [Parameter] public string? Id { get; set; }
@@ -109,8 +107,6 @@
     private Dictionary<string, ItemUseData> _asked = [];
     private IReadOnlyList<(string Title, IReadOnlyList<ItemUses.Use> Uses)> _uses = [];   // the kinds of use the item has
     private IReadOnlyList<ItemSource> _source = [];   // the ways to get the item, when it comes from one place only
-    private string _section = AllSections;       // the section listed
-    private IReadOnlyList<(string, string)> _sections = [(AllSections, "All items")];
 
     private Item? Selected => _items.FirstOrDefault(i => i.Id.ToString() == Id);
 
@@ -134,18 +130,9 @@
             Read(async () => _combined = (await Data.Combos()).SelectMany(c => c.Ids).ToHashSet()));
         _items = await Data.Items();
         await marks;   // with the list, so no mark appears late
-        _sections = [(AllSections, "All items"), .. _items.Select(i => i.Section).Distinct().Select(s => (s, s))];
-        SetSection(_section);
+        _entries = _items.Select(i => new ListEntry(i.Id.ToString(), i.Name, Search: Format.Flat(Format.PlainText(i.Desc)),
+            Icon: Icons.ItemById(i.Id), Group: i.Section, Part: i.Part, Marks: MarksOf(i))).ToList();
     });
-
-    // One section on its own needs no heading: the drop-down names it.
-    private void SetSection(string section)
-    {
-        _section = section;
-        var all = section == AllSections;
-        _entries = _items.Where(i => all || i.Section == section)
-            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id), Group: all ? i.Section : null, Part: i.Part, Marks: MarksOf(i))).ToList();
-    }
 
     // As in the MHFU LookUp: a gathering point or fishing spot gives the item, and a combination makes or takes it.
     private List<ListMark> MarksOf(Item item)
@@ -161,8 +148,6 @@
     protected override async Task OnParametersSetAsync()
     {
         if (Id is null) return;
-        // A link to an item of another section lists that section.
-        if (_section != AllSections && Selected is { } item && item.Section != _section) SetSection(item.Section);
         FindUses();
         if (_loaded) return;
         // One that failed is tried again on the next item.
