@@ -2,6 +2,7 @@
    Nothing shows until every section has its data, so none appears late and moves the others. *@
 @inject LookupData Data
 @inject Icons Icons
+@inject UiSettings Settings
 
 @{
     var m = Monster;
@@ -155,11 +156,24 @@
         </Section>
     }
 
-    @foreach (var drops in MonsterDrops.Sections(m.Rewards))
+    @if (MonsterDrops.Levels(m.Rewards) is { Count: > 0 } levels)
     {
-        <Section @key="drops.Title" Title="@drops.Title">
-            <MonsterDropsView Parts="drops.Parts" />
-        </Section>
+        var byPermit = MonsterDrops.ByPermit(m.Rewards);
+        var key = byPermit ? PermitKey : RankKey;
+        var level = MonsterDrops.Closest(levels, Settings.OpenPanel(key));
+        <select @key="key" class="panel-input rank-select" aria-label="@(byPermit ? "Special Permit" : "Rank")" value="@level.Title"
+                @onchange="e => Settings.SetOpenPanel(key, e.Value!.ToString()!)">
+            @foreach (var l in levels)
+            {
+                <option @key="l.Title" value="@l.Title">@l.Title</option>
+            }
+        </select>
+        @foreach (var drops in level.Sections)
+        {
+            <Section @key="drops.Title" Title="@drops.Title">
+                <MonsterDropsView Parts="drops.Parts" />
+            </Section>
+        }
     }
 
     @if (_equipment is { } equipment)
@@ -176,6 +190,9 @@
 
 @code {
     private const string Type = "monster";
+    // The chosen level is remembered, so the next monster shows the same one; a Deviant's are permit levels, kept apart.
+    private const string RankKey = "monster-rank";
+    private const string PermitKey = "monster-permit";
 
     // In the MHFU LookUp's order, with Exhaust, which only GU has, at the end.
     private static readonly (string Type, string Label)[] ZoneTypes =

@@ -356,29 +356,40 @@ public class AllDataTests
     }
 
     [Fact]
-    public void A_monsters_drops_line_up_by_kind_and_rank()
+    public void A_monsters_drops_are_listed_a_level_at_a_time()
     {
-        var m = DataFiles.Load("monsters.json", Ctx.MonsterData).Monsters.ToDictionary(x => x.Id);
-        var rathalos = MonsterDrops.Sections(m["em002_00"].Rewards);
+        var all = DataFiles.Load("monsters.json", Ctx.MonsterData).Monsters;
+        var m = all.ToDictionary(x => x.Id);
+        IReadOnlyList<DropLevel> Of(string id) => MonsterDrops.Levels(m[id].Rewards);
+
+        Assert.Equal(["Low Rank", "High Rank", "G Rank"], Of("em002_00").Select(l => l.Title));
+        var rathalos = Of("em002_00")[1].Sections;
         Assert.Equal(["Carve", "Tail Carve", "Shiny Drop", "Capture", "Break"], rathalos.Select(s => s.Title));
-        Assert.Equal(["Low Rank", "High Rank", "G Rank"], rathalos[0].Parts.Single().Columns.Select(c => c.Title));
         Assert.Equal(["Head", "Left Wing / Right Wing", "Back / Belly"], rathalos[^1].Parts.Select(p => p.Name));
-        Assert.All(rathalos[^1].Parts, p => Assert.Equal(3, p.Columns.Count));
 
-        // A Deviant has a list for each band of Special Permit levels.
-        var dreadking = MonsterDrops.Sections(m["em002_04"].Rewards);
-        Assert.Contains("High Rank I–IV", dreadking.Single(s => s.Title == "Capture").Parts.Single().Columns.Select(c => c.Title));
+        // A Deviant goes by Special Permit levels; its Low Rank carve, which no quest reaches, is left out.
+        Assert.Equal(["I–IV", "V–VIII", "IX–X", "G1–G2", "G3–G5", "EX"], Of("em002_04").Select(l => l.Title));
+        Assert.Equal(["I–III", "IV–V", "VI–VIII", "IX–X", "G1–G2", "G3–G5", "EX"],
+            MonsterDrops.Levels(all.Single(x => x.Name == "Dreadqueen Rathian").Rewards).Select(l => l.Title));
+        Assert.All(Of("em002_04"), l => Assert.Equal(5, l.Sections.Count));
 
-        Assert.Equal(["High Rank I–IV", "G Rank G1–G2"],
-            dreadking.Single(s => s.Title == "Capture").Parts.Single().Columns.Where(c => c.StartsRow).Select(c => c.Title));
-        Assert.DoesNotContain(rathalos.SelectMany(s => s.Parts).SelectMany(p => p.Columns), c => c.StartsRow);
+        // Its three Gather lists have no levels to tell them apart, so they are left out.
+        var thunderlord = MonsterDrops.Levels(all.Single(x => x.Name == "Thunderlord Zinogre").Rewards);
+        Assert.All(thunderlord, l => Assert.DoesNotContain("Gather", l.Sections.Select(s => s.Title)));
 
-        // Yian Garuga's head breaks twice, with its own list each time.
-        var garuga = MonsterDrops.Sections(m["em018_00"].Rewards).Single(s => s.Title == "Break");
-        Assert.Equal(2, garuga.Parts.Count(p => p.Name == "Head"));
-        Assert.All(garuga.Parts.Where(p => p.Name == "Head"), p => Assert.Equal(3, p.Columns.Count));
-        Assert.Empty(MonsterDrops.Sections(null));
+        // Deadeye Yian Garuga's head breaks twice, with its own list each time.
+        Assert.All(Of("em018_04"), l => Assert.Equal(2, l.Sections.Single(s => s.Title == "Break").Parts.Count(p => p.Name == "Head")));
+        Assert.Empty(MonsterDrops.Levels(null));
     }
+
+    [Theory]
+    [InlineData("High Rank", "High Rank", "Low Rank", "High Rank")]
+    [InlineData("G Rank", "High Rank", "Low Rank", "High Rank")]      // no G Rank: the closest lower one
+    [InlineData(null, "Low Rank", "Low Rank", "High Rank")]
+    [InlineData("IV–V", "I–IV", "I–IV", "V–VIII")]                    // Deviants split their levels in two ways
+    [InlineData("I–III", "I–IV", "I–IV", "V–VIII")]
+    public void A_monster_without_the_wanted_level_shows_its_closest(string? wanted, string shown, params string[] has) =>
+        Assert.Equal(shown, MonsterDrops.Closest([.. has.Select(t => new DropLevel(t, []))], wanted).Title);
 
     [Fact]
     public void Each_monsters_equipment_reads_and_names_real_pieces()

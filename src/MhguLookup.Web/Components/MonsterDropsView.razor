@@ -1,4 +1,4 @@
-@* One kind of a monster's drops: each part's ranks side by side. *@
+@* One kind of a monster's drops at the chosen level, part by part. *@
 
 @foreach (var part in Parts)
 {
@@ -7,38 +7,30 @@
         {
             <p class="drop-part-name">@part.Name</p>
         }
-        <div class="drop-columns">
-            @foreach (var column in part.Columns)
-            {
-                <div class="@(column.StartsRow ? "starts-row" : null)">
-                    <p class="fs-11">@column.Title</p>
-                    <table>
-                        <tbody>
-                            @foreach (var row in column.Rows)
+        <table>
+            <tbody>
+                @foreach (var row in part.Rows)
+                {
+                    <tr>
+                        <td>
+                            @if (row.ItemId > 0)
                             {
-                                <tr>
-                                    <td>
-                                        @if (row.ItemId > 0)
-                                        {
-                                            <a href="items/@row.ItemId"><ItemName Name="@row.Name" Id="row.ItemId" /></a>
-                                        }
-                                        else
-                                        {
-                                            <ItemName Name="@row.Name" />
-                                        }
-                                        @if (row.Qty > 1)
-                                        {
-                                            <span class="text-muted"> ×@row.Qty</span>
-                                        }
-                                    </td>
-                                    <td class="text-muted">@(row.Percent)%</td>
-                                </tr>
+                                <a href="items/@row.ItemId"><ItemName Name="@row.Name" Id="row.ItemId" /></a>
                             }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
+                            else
+                            {
+                                <ItemName Name="@row.Name" />
+                            }
+                            @if (row.Qty > 1)
+                            {
+                                <span class="text-muted"> ×@row.Qty</span>
+                            }
+                        </td>
+                        <td class="text-muted">@(row.Percent)%</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 }
 

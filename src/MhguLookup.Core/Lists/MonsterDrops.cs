@@ -2,20 +2,26 @@ using MhguLookup.Core.Models;
 
 namespace MhguLookup.Core.Lists;
 
+/// <param name="Title">The rank, or for a Deviant the Special Permit levels ("I–IV").</param>
+public sealed record DropLevel(string Title, IReadOnlyList<DropSection> Sections);
+
 /// <summary>One kind of drop (Carve, Capture, Break, …) with its parts.</summary>
 public sealed record DropSection(string Title, IReadOnlyList<DropPart> Parts);
 
 /// <param name="Name">The part a break is of; null for the other kinds.</param>
-public sealed record DropPart(string? Name, IReadOnlyList<DropColumn> Columns);
+public sealed record DropPart(string? Name, IReadOnlyList<RewardRow> Rows);
 
-/// <param name="Title">The rank, with the Special Permit levels when the rank has a list for each band of them.</param>
-/// <param name="StartsRow">The first of a rank's several lists: a Deviant's ranks go under one another.</param>
-public sealed record DropColumn(string Title, IReadOnlyList<RewardRow> Rows, bool StartsRow);
-
-/// <summary>A monster's carves and drops by kind, each rank's list beside the others.</summary>
+/// <summary>
+/// A monster's carves and drops, a level at a time. A level is a rank, except for a Deviant: its quests are Special
+/// Permits, and its drops change with their levels.
+/// </summary>
 public static class MonsterDrops
 {
     private static readonly string[] Ranks = ["Low Rank", "High Rank", "G Rank"];
+
+    /// <summary>The Special Permit levels in order. Deviants met from Low Rank split them differently from the others.</summary>
+    private static readonly string[] PermitLevels =
+        ["I–III", "I–IV", "IV–V", "V–VIII", "VI–VIII", "IX–X", "G1–G2", "G3–G5", "EX"];
 
     private static readonly (string Title, Func<MonsterRewards, IReadOnlyList<RewardList>?> Lists)[] Kinds =
     [
@@ -23,52 +29,61 @@ public static class MonsterDrops
         ("Shiny Drop", r => r.Shiny), ("Capture", r => r.Capture),
     ];
 
+    /// <summary>True when the monster's levels are Special Permit ones.</summary>
+    public static bool ByPermit(IReadOnlyDictionary<string, MonsterRewards>? rewards) =>
+        rewards is not null && rewards.Values.Any(r => PermitsOf(r).Any());
+
     /// <summary>
-    /// The kinds the monster has. A rank's list shows when it is the only one of its kind there, or when every one is
-    /// named by its Special Permit levels; other multiple lists (some extra shiny drops) are left out until they can be
-    /// labelled, as are breaks with no part name.
+    /// The levels the monster has something to show at, in order. A Deviant's lists at a rank none of its quests are in
+    /// have no permit levels and are left out.
     /// </summary>
-    public static IReadOnlyList<DropSection> Sections(IReadOnlyDictionary<string, MonsterRewards>? rewards)
+    public static IReadOnlyList<DropLevel> Levels(IReadOnlyDictionary<string, MonsterRewards>? rewards)
     {
         if (rewards is null) return [];
-        var ranks = Ranks.Where(rewards.ContainsKey).Select(r => (Name: r, Rewards: rewards[r])).ToList();
-        var sections = Kinds.Select(k => new DropSection(k.Title,
-        [
-            new DropPart(null, ranks
-                .Select(r => (r.Name, Lists: k.Lists(r.Rewards) ?? []))
-                .Where(r => r.Lists.Count == 1 || r.Lists.All(l => l.Levels is not null))
-                .SelectMany(r => r.Lists.Select((l, i) => new DropColumn(Title(r.Name, l.Levels), l.Rows, r.Lists.Count > 1 && i == 0)))
-                .ToList()),
-        ]));
-        return [.. sections.Where(s => s.Parts[0].Columns.Count > 0), .. Breaks(ranks)];
+        var byPermit = ByPermit(rewards);
+        return Ranks.Where(rewards.ContainsKey)
+            .SelectMany(rank => byPermit
+                ? PermitsOf(rewards[rank]).Distinct().OrderBy(p => Array.IndexOf(PermitLevels, p))
+                    .Select(p => new DropLevel(p, Sections(rewards[rank], p)))
+                : [new DropLevel(rank, Sections(rewards[rank], null))])
+            .Where(l => l.Sections.Count > 0)
+            .ToList();
     }
 
-    private static IEnumerable<DropSection> Breaks(IReadOnlyList<(string Name, MonsterRewards Rewards)> ranks)
+    /// <summary>The wanted level, or for a monster without it, its closest lower one, else its first.</summary>
+    public static DropLevel Closest(IReadOnlyList<DropLevel> levels, string? wanted)
     {
-        // A part that breaks twice has two lists in a rank: the first ones go together, and the second ones.
-        var parts = new List<(string Name, int Nth, List<DropColumn> Columns)>();
-        foreach (var (rank, rewards) in ranks)
-        {
-            var breaks = rewards.Break ?? [];
-            var bands = breaks.Select(b => b.Band).Distinct().Count();
-            if (breaks.Any(b => b.Name is null) || (bands > 1 && breaks.Any(b => b.Levels is null))) continue;
-            var first = breaks.Count > 0 ? breaks[0].Band : 0;
-            foreach (var same in breaks.GroupBy(b => (b.Band, b.Name)))
-            {
-                foreach (var (b, nth) in same.Select((b, i) => (b, i)))
-                {
-                    var at = parts.FindIndex(p => p.Name == b.Name && p.Nth == nth);
-                    if (at < 0)
-                    {
-                        at = parts.Count;
-                        parts.Add((b.Name!, nth, []));
-                    }
-                    parts[at].Columns.Add(new DropColumn(Title(rank, bands > 1 ? b.Levels : null), b.Rows, bands > 1 && b.Band == first));
-                }
-            }
-        }
-        if (parts.Count > 0) yield return new DropSection("Break", parts.Select(p => new DropPart(p.Name, p.Columns)).ToList());
+        var at = Place(wanted);
+        return levels.LastOrDefault(l => Place(l.Title) <= at) ?? levels[0];
+
+        static int Place(string? title) => Math.Max(Array.IndexOf(Ranks, title), Array.IndexOf(PermitLevels, title));
     }
 
-    private static string Title(string rank, string? levels) => levels is null ? rank : $"{rank} {levels}";
+    private static IEnumerable<string> PermitsOf(MonsterRewards r) =>
+        Kinds.SelectMany(k => k.Lists(r) ?? []).Select(l => l.Levels)
+            .Concat((r.Break ?? []).Select(b => b.Levels)).OfType<string>();
+
+    /// <summary>
+    /// A kind with one unnamed list has it at every level. Several lists show only when each is named by its permit levels;
+    /// others (some extra shiny drops) are left out until they can be labelled, as are breaks with no part name.
+    /// </summary>
+    private static List<DropSection> Sections(MonsterRewards rewards, string? permit)
+    {
+        var sections = new List<DropSection>();
+        foreach (var (title, of) in Kinds)
+        {
+            var lists = of(rewards) ?? [];
+            if (lists.Count > 1 && lists.Any(l => l.Levels is null)) continue;
+            if (lists.FirstOrDefault(l => l.Levels is null || l.Levels == permit) is { } list)
+                sections.Add(new(title, [new(null, list.Rows)]));
+        }
+
+        var breaks = rewards.Break ?? [];
+        if (breaks.All(b => b.Name is not null) && (permit is not null || breaks.Select(b => b.Band).Distinct().Count() == 1))
+        {
+            var parts = breaks.Where(b => b.Levels is null || b.Levels == permit).Select(b => new DropPart(b.Name, b.Rows)).ToList();
+            if (parts.Count > 0) sections.Add(new("Break", parts));
+        }
+        return sections;
+    }
 }
