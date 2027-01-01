@@ -39,8 +39,8 @@
             <div class="gather-view section" style="max-width: 900px">
                 <div class="@(points is null ? null : "gather-split")">
                     <div class="gather-side">
-                        <GatherMapView @key="src" Src="@src" Alt="@(open?.Name ?? m.Name)" Picked="@_picked?.Number" OnPick="PickPoint"
-                                       Pins="@(open is null ? WholePins(shown) : points is null ? [] : AreaPins(points))"
+                        <GatherMapView @key="src" Src="@src" Alt="@(open?.Title ?? m.Name)" Picked="@_picked?.Number" OnPick="PickPoint"
+                                       Pins="@(open is null ? WholePins(shown, areas) : points is null ? [] : AreaPins(points))"
                                        Links="@(open is null ? WholeLinks(areas) : ExitLinks(open, areas))" OnArea="OpenArea" />
                         @if (listed.Count > 0)
                         {
@@ -113,7 +113,7 @@
     private static string AreaValue(MapArea? a) => a?.Area.ToString(CultureInfo.InvariantCulture) ?? FullMap;
 
     private static List<Dropdown.Option> AreaOptions(IReadOnlyList<MapArea> areas) =>
-        [new(FullMap, "Full Map"), .. areas.Select(a => new Dropdown.Option(AreaValue(a), a.Name))];
+        [new(FullMap, "Full Map"), .. areas.Select(a => new Dropdown.Option(AreaValue(a), a.Title))];
 
     private void PickRank(string rank) => (_rank, _picked) = (rank, null);
 
@@ -138,18 +138,20 @@
     private void PickPoint(GatherMapView.Pin pin) => (_area, _picked) = (pin.Area, new GatherTable.Pick(pin.Number));
 
     private static List<GatherMapView.Link> WholeLinks(IReadOnlyList<MapArea> areas) =>
-        areas.Where(a => a.Label is not null).Select(a => new GatherMapView.Link(a.Area, a.Name, a.Shape, a.Label!)).ToList();
+        areas.Where(a => a.Label is not null).Select(a => new GatherMapView.Link(a.Area, a.Title, a.Shape, a.Label!)).ToList();
 
     private static List<GatherMapView.Link> ExitLinks(MapArea from, IReadOnlyList<MapArea> areas) =>
-        from.Exits.Select(e => new GatherMapView.Link(e.Area, areas.First(a => a.Area == e.Area).Name, null, e.Box)).ToList();
+        from.Exits.Select(e => new GatherMapView.Link(e.Area, areas.First(a => a.Area == e.Area).Title, null, e.Box)).ToList();
+
+    private static string NodeName(GatherPoint p) => p.Secret ? $"{p.Kind} · Secret Area" : p.Kind;
 
     // Each area's pins carry the number of the point in the table; the whole map's are plain dots.
     private static List<GatherMapView.Pin> AreaPins(GatherArea a) =>
-        Pins(a, (n, p, at) => new(a.Area, n, false, $"{n} · {p.Kind}", p.Kind, p.Random, at.AreaX, at.AreaY));
+        Pins(a, (n, p, at) => new(a.Area, n, false, $"{n} · {NodeName(p)}", p.Kind, p.Random, at.AreaX, at.AreaY));
 
-    private static List<GatherMapView.Pin> WholePins(GatherRank rank) =>
+    private static List<GatherMapView.Pin> WholePins(GatherRank rank, IReadOnlyList<MapArea> areas) =>
         rank.Areas.SelectMany(a => Pins(a, (n, p, at) => at is { WholeX: { } x, WholeY: { } y }
-            ? new(a.Area, n, true, $"{a.Name} · {n} · {p.Kind}", p.Kind, p.Random, x, y) : null)).ToList();
+            ? new(a.Area, n, true, $"{areas.First(x => x.Area == a.Area).Title} · {n} · {NodeName(p)}", p.Kind, p.Random, x, y) : null)).ToList();
 
     private static List<GatherMapView.Pin> Pins(GatherArea a, Func<int, GatherPoint, GatherPlace, GatherMapView.Pin?> pin) =>
         a.Points.SelectMany((p, i) => (p.At ?? []).Select(at => pin(i + 1, p, at))).OfType<GatherMapView.Pin>().ToList();

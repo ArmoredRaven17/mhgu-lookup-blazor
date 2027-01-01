@@ -332,6 +332,29 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Secret_areas_are_an_area_of_their_own_or_three_points_of_an_ordinary_one()
+    {
+        var gathering = DataFiles.Load("gathering.json", Ctx.ListGatherMap);
+        var names = gathering.ToDictionary(m => m.Map, m => m.Name);
+        var own = DataFiles.Load("map-areas.json", Ctx.ListLocaleAreas)
+            .SelectMany(l => l.Areas.Where(a => a.Secret).Select(a => (names[l.Map], a.Title)));
+        Assert.Equal(
+        [
+            ("A. Ridge", "Area 9 (Secret Area)"), ("Marshlands", "Area 10 (Secret Area)"),
+            ("Volcano", "Area 11 (Secret Area)"), ("Desert", "Area 11 (Secret Area)"),
+        ], own);
+
+        var ledges = gathering.SelectMany(m => m.Ranks.SelectMany(r => r.Areas
+            .Select(a => (m.Name, Area: a.Name, Points: a.Points.Count(p => p.Secret))).Where(a => a.Points > 0))).ToList();
+        Assert.All(ledges, a => Assert.Equal(3, a.Points));
+        Assert.Equal(
+        [
+            ("J. Frontier", "Area 8"), ("M. Peaks", "Area 3"), ("Dunes", "Area 11"), ("D. Island", "Area 7"), ("A. Steppe", "Area 10"),
+            ("V. Hollow", "Area 9"), ("Primal Forest", "Area 5"), ("F. Seaway", "Area 1"), ("Ruined Pinnacle", "Area 7"),
+        ], ledges.Select(a => (a.Name, a.Area)).Distinct());
+    }
+
+    [Fact]
     public void The_remaining_files_read()
     {
         Assert.Equal(6, DataFiles.Load("styles.json", Ctx.ListStyle).Count);

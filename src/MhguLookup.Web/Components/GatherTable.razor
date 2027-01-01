@@ -79,5 +79,6 @@
     private static RenderFragment PointCell(GatherPoint p, int number, int rows) => @<td class="tbl-cell gather-point @GatherMapView.KindCss(p.Kind)" rowspan="@rows">
         @if (p.At is not null) { <span class="@(p.Random ? "map-pin random" : "map-pin")">@number</span> }<span class="gather-kind">@p.Kind</span>
         @if (p.Random) { <div class="text-muted fs-11">random point</div> }
+        @if (p.Secret) { <div class="text-muted fs-11">Secret Area</div> }
     </td>;
 }

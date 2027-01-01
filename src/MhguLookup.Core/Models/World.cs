@@ -136,13 +136,15 @@ public sealed record GatherArea(int Area, string Name, IReadOnlyList<GatherPoint
 /// <param name="Kind">Gathering, Ore Mining, Insect Catching or Fishing.</param>
 /// <param name="At">Where it is on the maps: one place, or for a random point every place the quest can put it.
 /// Null when the game has no place for it.</param>
+/// <param name="Secret">In the secret area, where that is a ledge in an ordinary area.</param>
 public sealed record GatherPoint(
     string Kind,
     IReadOnlyList<ChanceItem>? Items,
     bool Random,
     IReadOnlyList<GatherOutcome>? Outcomes,
     IReadOnlyList<GatherBait>? Baits,
-    IReadOnlyList<GatherPlace>? At)
+    IReadOnlyList<GatherPlace>? At,
+    bool Secret = false)
 {
     /// <summary>Every item the point can give.</summary>
     public IEnumerable<ChanceItem> AllItems =>
@@ -165,7 +167,11 @@ public sealed record LocaleAreas(int Map, IReadOnlyList<MapArea> Areas);
 /// <param name="Shape">Its outline on the whole locale's drawing, an SVG path; null if that does not show it.</param>
 /// <param name="Label">Its number (the base camp's tent) there; null likewise.</param>
 /// <param name="Exits">The numbers at the exits on the area's own drawing.</param>
-public sealed record MapArea(int Area, string Name, string? Shape, MapBox? Label, IReadOnlyList<MapExit> Exits);
+/// <param name="Secret">A secret area of its own: no other area leads into it.</param>
+public sealed record MapArea(int Area, string Name, string? Shape, MapBox? Label, IReadOnlyList<MapExit> Exits, bool Secret = false)
+{
+    public string Title => Secret ? $"{Name} (Secret Area)" : Name;
+}
 
 [JsonConverter(typeof(MapExitConverter))]
 public sealed record MapExit(int Area, MapBox Box);
