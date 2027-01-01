@@ -21,18 +21,14 @@
             <DetailHeader Title="@item.Name" Icon="@Icons.ItemById(item.Id)">
                 <BookmarkButton Bookmark="new Bookmark(Type, id, item.Name, path)" />
             </DetailHeader>
-            <FoldPanel Title="In-Game Description">
-                <GameTextView Text="@item.Desc" Class="fs-14" />
-            </FoldPanel>
-            <FoldPanel Title="Item">
-                <p class="fs-13">
-                    @if (item.Buy is { } buy)
-                    {
-                        @($"Buy {Format.N(buy)}z · ")
-                    }
-                    Sell @(Format.N(item.Sell))z · Carry up to @item.Carry
-                </p>
-            </FoldPanel>
+            <GameTextView Text="@item.Desc" Class="fs-14" Style="margin: 0 0 8px" />
+            <p class="fs-13" style="margin: 0 0 14px">
+                @if (item.Buy is { } buy)
+                {
+                    @($"Buy {Format.N(buy)}z · ")
+                }
+                Sell @(Format.N(item.Sell))z · Carry up to @item.Carry
+            </p>
             <FoldGroup Name="items" Titles="Titles()">
                 @if (HasSources(item))
                 {
