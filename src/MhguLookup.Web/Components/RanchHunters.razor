@@ -1,0 +1,140 @@
+@* What the Meownster Hunters bring back: the circle colors, then one locale and rank at a time. *@
+@inject Icons Icons
+
+<Section Title="Colors">
+    <p class="fs-13">Each circle a Palico covers gives one item, or two if the circle's color matches its Support Bias.</p>
+    <table class="tbl elder-table">
+        <thead>
+            <tr><th class="tbl-header">Color</th><th class="tbl-header">Support Bias</th><th class="tbl-header">Circles</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Hunters.Colors)
+            {
+                <tr @key="c.Name" class="tbl-row">
+                    <td class="tbl-cell">@Dot(c)@c.Name</td>
+                    <td class="tbl-cell">@c.Bias</td>
+                    <td class="tbl-cell">@string.Join(", ", c.Kinds)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</Section>
+
+@{
+    var locale = Hunters.Locales[_locale];
+    var rank = locale.Ranks[_rank];
+}
+<Section Title="Locales">
+    <div style="display: flex; gap: 4px; margin-bottom: 10px">
+        @for (var i = 0; i < Ranks.Length; i++)
+        {
+            var r = i;
+            <button class="@(r == _rank ? "chip active" : "chip") fs-12" @onclick="() => _rank = r">@Ranks[r]</button>
+        }
+    </div>
+    <Dropdown Value="@locale.Name" Options="Hunters.Locales.Select(l => new Dropdown.Option(l.Name, l.Name)).ToList()" OnChange="PickLocale" />
+    <div class="fs-13" style="margin-top: 10px">
+        <p><span class="text-muted">How to Unlock:</span>@(" ")<HowText Parts="rank.Opens" /></p>
+        <p><span class="text-muted">Cost:</span> @(rank.Cost[0])-@(rank.Cost[^1]) Wycademy Points, more with stronger target monsters</p>
+    </div>
+</Section>
+
+<div @key="(_locale, _rank)">
+    <Section Title="Circles">
+        <div class="ranch-split">
+            @foreach (var c in rank.Circles)
+            {
+                <div @key="c.Kind">
+                    <h4>@Dot(Hunters.Colors[c.Color])@c.Kind</h4>
+                    @ItemTable(c.Items)
+                </div>
+            }
+            <div>
+                <h4>@Dot(Hunters.Colors[Hunters.SecretColor])Secret</h4>
+                <p class="fs-12 text-muted">Only on a RARE expedition.</p>
+                <div class="elder-table fs-13"><RanchItem Id="rank.Secret" Names="Names" /></div>
+            </div>
+        </div>
+    </Section>
+
+    <Section Title="Target Monsters">
+        <p class="fs-13">A monster only appears once you have slain or captured it in a quest of this rank. Its circle gives one of these.</p>
+        <table class="tbl elder-table">
+            <thead>
+                <tr><th class="tbl-header">Monster</th><th class="tbl-header">Items</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var t in rank.Targets)
+                {
+                    <tr @key="t.Monster" class="tbl-row">
+                        <td class="tbl-cell">
+                            @Dot(Hunters.Colors[t.Color])<a href="monsters/@t.Monster"><span class="item-name">@if (Icons.Monster(t.Monster) is { } icon) {<img src="@icon" alt="" class="icon-20" />}@Monsters[t.Monster]</span></a>
+                        </td>
+                        <td class="tbl-cell">
+                            @foreach (var i in t.Items)
+                            {
+                                <div @key="i.Item"><RanchItem Id="i.Item" Names="Names" /> ×@(i.Qty) <span class="text-muted">@(i.Percent)%</span></div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </Section>
+
+    <Section Title="Each Palico Sent">
+        <p class="fs-13">Every Palico also brings back one item from each of these.</p>
+        <div class="ranch-split">
+            @foreach (var list in rank.Each)
+            {
+                <div>@ItemTable(list)</div>
+            }
+        </div>
+    </Section>
+</div>
+
+@code {
+    private static readonly string[] Ranks = ["Low Rank", "High Rank", "G Rank"];
+
+    [Parameter, EditorRequired] public MeownsterHunters Hunters { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<int, string> Names { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Monsters { get; set; } = null!;
+
+    private int _locale;
+    private int _rank;
+
+    private void PickLocale(string name) => _locale = Hunters.Locales.ToList().FindIndex(l => l.Name == name);
+
+    private static RenderFragment Dot(CircleColor c) => @<span class="ranch-dot" style="background: @c.Rgb" title="@c.Name"></span>;
+
+    private static string Chance(int qty, int percent) => percent == 0 ? "-" : $"×{qty} · {percent}%";
+
+    private RenderFragment ItemTable(IReadOnlyList<HunterItem> items) =>
+        @<table class="tbl elder-table">
+            <thead>
+                <tr><th class="tbl-header">Item</th><th class="tbl-header num">Normal</th><th class="tbl-header num">RARE</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var i in items)
+                {
+                    <tr class="tbl-row">
+                        <td class="tbl-cell">
+                            @if (i.Item == Hunters.ScrapItem)
+                            {
+                                @foreach (var s in Hunters.Scraps[_rank])
+                                {
+                                    <div @key="s"><RanchItem Id="s" Names="Names" /></div>
+                                }
+                            }
+                            else
+                            {
+                                <RanchItem Id="i.Item" Names="Names" />
+                            }
+                        </td>
+                        <td class="tbl-cell num" style="white-space: nowrap">@Chance(i.Qty, i.Percent)</td>
+                        <td class="tbl-cell num" style="white-space: nowrap">@Chance(i.RareQty, i.RarePercent)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>;
+}

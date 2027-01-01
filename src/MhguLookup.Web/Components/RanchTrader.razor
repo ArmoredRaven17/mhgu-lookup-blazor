@@ -1,0 +1,105 @@
+@* What the Trader's carts can be sent for and what he sells for Wycademy Points, with how each is unlocked. *@
+<Section Title="Carts">
+    <table class="tbl elder-table">
+        <thead>
+            <tr><th class="tbl-header" style="width: 26%">Cart</th><th class="tbl-header">How to Unlock</th></tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Trader.Carts.Count; i++)
+            {
+                <tr @key="i" class="tbl-row"><td class="tbl-cell">Cart @(i + 1)</td><td class="tbl-cell">@How(Trader.Carts[i])</td></tr>
+            }
+        </tbody>
+    </table>
+</Section>
+
+<Section Title="Order Items">
+    <p class="fs-13">Pts is the cost in Wycademy Points of one order. An item can only be ordered once you have had one before.</p>
+    <div class="ranch-split">
+        @foreach (var c in Trader.Contacts)
+        {
+            <div @key="c.Name">
+                <h4>@c.Name</h4>
+                <p class="fs-12">@How(c.Opens)</p>
+                @Prices(c.Orders)
+                <div class="fs-12 elder-table" style="margin-top: 8px">
+                    <p>
+                        <span class="text-muted">May also bring back:</span>
+                        @foreach (var i in c.Filler.Append(c.Bonus[0]))
+                        {
+                            <span @key="i.Item" style="margin-right: 8px"><RanchItem Id="i.Item" Names="Names" /> ×@(i.Amount)</span>
+                        }
+                    </p>
+                    <p>
+                        <RanchItem Id="c.Bonus[1].Item" Names="Names" /> ×@(c.Bonus[1].Amount):@(" ")<HowText Parts="c.Second" />
+                    </p>
+                    @if (c.FeedBonus.Count > 0)
+                    {
+                        <p>
+                            <span class="text-muted">When ordering Kinsect feed:</span>
+                            @foreach (var i in c.FeedBonus)
+                            {
+                                <span @key="i.Item" style="margin-right: 8px"><RanchItem Id="i.Item" Names="Names" /> ×@(i.Amount)</span>
+                            }
+                        </p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</Section>
+
+<Section Title="Trade Goods">
+    <p class="fs-13">One of these three lists is in stock at a time, picked at random after each quest from the ones you have unlocked.</p>
+    <div class="ranch-split">
+        @foreach (var g in Trader.Goods)
+        {
+            <div>
+                <p class="fs-12">@How(g.Opens)</p>
+                @Prices(g.Items)
+            </div>
+        }
+    </div>
+</Section>
+
+<Section Title="Special Goods">
+    <table class="tbl elder-table">
+        <thead>
+            <tr><th class="tbl-header">Item</th><th class="tbl-header num">Pts</th><th class="tbl-header">How to Unlock</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Trader.Special)
+            {
+                <tr @key="s.Item" class="tbl-row">
+                    <td class="tbl-cell"><RanchItem Id="s.Item" Names="Names" /></td>
+                    <td class="tbl-cell num">@s.Points.ToString("N0")</td>
+                    <td class="tbl-cell">@How(s.Opens)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</Section>
+
+@code {
+    [Parameter, EditorRequired] public Trader Trader { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<int, string> Names { get; set; } = null!;
+
+    private static RenderFragment How(IReadOnlyList<AwardText> opens) =>
+        opens.Count > 0 ? @<HowText Parts="opens" /> : @<text>From the start.</text>;
+
+    private RenderFragment Prices(IReadOnlyList<TradeItem> items) =>
+        @<table class="tbl elder-table">
+            <thead>
+                <tr><th class="tbl-header">Item</th><th class="tbl-header num">Pts</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var i in items)
+                {
+                    <tr @key="i.Item" class="tbl-row">
+                        <td class="tbl-cell"><RanchItem Id="i.Item" Names="Names" /></td>
+                        <td class="tbl-cell num">@i.Amount.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>;
+}

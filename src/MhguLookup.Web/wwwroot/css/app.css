@@ -509,6 +509,20 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 @media (hover: hover) { .elder-table a:hover { text-decoration: underline; } }
 .elder-table .tbl-header { text-align: left; }
 .elder-table .num { text-align: right; }
+
+/* ── Palico Ranch ── */
+.ranch-view { max-width: 900px; container-type: inline-size; }
+.ranch-view p { margin: 0 0 8px; }
+.ranch-split { display: grid; gap: 14px 20px; align-items: start; }
+@container (min-width: 640px) { .ranch-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ranch-split h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: calc(13px * var(--text-scale)); }
+.ranch-view .tbl-cell { vertical-align: top; }
+.ranch-view .item-name { white-space: normal; }
+.ranch-dot {
+  display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%;
+  border: 1px solid var(--muted); vertical-align: -1px;
+}
+.ranch-split h4 .ranch-dot { margin-right: 0; }
 .fs-10 { font-size: calc(10px * var(--text-scale)); }
 .fs-15 { font-size: calc(15px * var(--text-scale)); }
 .fs-18 { font-size: calc(18px * var(--text-scale)); }

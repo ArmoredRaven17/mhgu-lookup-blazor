@@ -28,6 +28,7 @@ namespace MhguLookup.Core;
 [JsonSerializable(typeof(List<GatherMap>))]
 [JsonSerializable(typeof(List<LocaleAreas>))]
 [JsonSerializable(typeof(VeggieElder))]
+[JsonSerializable(typeof(Ranch))]
 [JsonSerializable(typeof(Dictionary<string, List<ItemSource>>))]
 [JsonSerializable(typeof(Dictionary<string, ItemUseData>))]
 [JsonSerializable(typeof(List<Combo>))]

@@ -90,6 +90,42 @@ public sealed class ElderGiftConverter : ReadOnlyConverter<ElderGift>
     }
 }
 
+/// <summary><c>[item id, quantity, percent, quantity, percent]</c>, the second pair on a RARE expedition; 0 when not in it</summary>
+public sealed class HunterItemConverter : ReadOnlyConverter<HunterItem>
+{
+    public override HunterItem Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var i = new HunterItem(Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return i;
+    }
+}
+
+/// <summary><c>[item id, quantity, percent]</c></summary>
+public sealed class TargetItemConverter : ReadOnlyConverter<TargetItem>
+{
+    public override TargetItem Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var i = new TargetItem(Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return i;
+    }
+}
+
+/// <summary><c>[item id, points or quantity]</c></summary>
+public sealed class TradeItemConverter : ReadOnlyConverter<TradeItem>
+{
+    public override TradeItem Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var i = new TradeItem(Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return i;
+    }
+}
+
 /// <summary><c>[x, y, width, height]</c></summary>
 public sealed class MapBoxConverter : ReadOnlyConverter<MapBox>
 {

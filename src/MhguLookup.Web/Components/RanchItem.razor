@@ -1,0 +1,7 @@
+@* An item of the Palico Ranch, linked to its page. *@
+<a href="items/@Id"><ItemName Name="@Names[Id]" Id="Id" /></a>
+
+@code {
+    [Parameter, EditorRequired] public int Id { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyDictionary<int, string> Names { get; set; } = null!;
+}

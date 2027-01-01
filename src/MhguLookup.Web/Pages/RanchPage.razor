@@ -1,0 +1,73 @@
+@page "/ranch"
+@page "/ranch/{Id}"
+@inherits DataPage
+
+<PageTitle>@(Selected?.Label ?? "Palico Ranch") · MHGU LookUp</PageTitle>
+
+<ListPage Entries="_entries" Base="ranch" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
+          Placeholder="Search items or monsters…" EmptyText="@(Error ?? "Select an entry from the list.")">
+    @if (Selected is { } e && _ranch is { } ranch)
+    {
+        var path = $"ranch/{e.Key}";
+        <div @key="e.Key" class="ranch-view">
+            <DetailHeader Title="@e.Label">
+                <BookmarkButton Bookmark="new Bookmark(Type, e.Key, e.Label, path)" />
+            </DetailHeader>
+            @switch (e.Key)
+            {
+                case DojoKey:
+                    <RanchDojo Dojo="ranch.Dojo" Names="_items" />
+                    break;
+                case HuntersKey:
+                    <RanchHunters Hunters="ranch.Hunters" Names="_items" Monsters="_monsters" />
+                    break;
+                case TraderKey:
+                    <RanchTrader Trader="ranch.Trader" Names="_items" />
+                    break;
+            }
+            <Section Title="Notes">
+                <NotesBox Target="@(new NoteTarget(Type, e.Key, e.Label, "Palico Ranch", path))" />
+            </Section>
+        </div>
+    }
+</ListPage>
+
+@code {
+    private const string Type = "ranch";
+    private const string DojoKey = "dojo", HuntersKey = "hunters", TraderKey = "trader";
+
+    [Parameter] public string? Id { get; set; }
+
+    private Ranch? _ranch;
+    private IReadOnlyList<ListEntry> _entries = [];
+    private Dictionary<int, string> _items = [];
+    private Dictionary<string, string> _monsters = [];
+
+    private ListEntry? Selected => _entries.FirstOrDefault(e => e.Key == Id);
+
+    protected override Task OnInitializedAsync() => LoadAsync(async () =>
+    {
+        var (items, monsters) = (Data.Items(), Data.Monsters());
+        var ranch = await Data.Ranch();
+        _items = (await items).ToDictionary(i => i.Id, i => i.Name);
+        _monsters = (await monsters).Monsters.ToDictionary(m => m.Id, m => m.Name);
+        // an entry is found by every item and monster on it
+        string Search(IEnumerable<int> ids) => string.Join(' ', ids.Distinct().Select(i => _items[i]));
+        var (h, t) = (ranch.Hunters, ranch.Trader);
+        var ranks = h.Locales.SelectMany(l => l.Ranks).ToList();
+        _entries =
+        [
+            new ListEntry(DojoKey, "Palico Dojo", Search: string.Join(' ', ranch.Dojo.Menu.SelectMany(g => g.Options).Select(o => o.Name))
+                + " " + Search([.. ranch.Dojo.Training, ranch.Dojo.Retrain])),
+            new ListEntry(HuntersKey, "Meownster Hunters", Search: string.Join(' ', h.Locales.Select(l => l.Name)
+                    .Concat(ranks.SelectMany(r => r.Targets).Select(x => _monsters[x.Monster]).Distinct())) + " "
+                + Search(ranks.SelectMany(r => r.Circles.SelectMany(c => c.Items).Concat(r.Each.SelectMany(x => x)).Select(i => i.Item)
+                        .Concat(r.Targets.SelectMany(x => x.Items).Select(i => i.Item)).Append(r.Secret))
+                    .Where(i => i != h.ScrapItem).Concat(h.Scraps.SelectMany(s => s)))),
+            new ListEntry(TraderKey, "Trader", Search: string.Join(' ', t.Contacts.Select(c => c.Name)) + " "
+                + Search(t.Contacts.SelectMany(c => c.Orders.Concat(c.Filler).Concat(c.Bonus).Concat(c.FeedBonus))
+                    .Concat(t.Goods.SelectMany(g => g.Items)).Select(i => i.Item).Concat(t.Special.Select(s => s.Item)))),
+        ];
+        _ranch = ranch;
+    });
+}

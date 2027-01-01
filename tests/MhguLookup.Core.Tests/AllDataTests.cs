@@ -412,6 +412,33 @@ public class AllDataTests
     }
 
     [Fact]
+    public void The_Palico_Ranch_is_complete()
+    {
+        var ranch = DataFiles.Load("ranch.json", Ctx.Ranch);
+        var items = DataFiles.Load("items.json", Ctx.ListItem).ToDictionary(i => i.Id, i => i.Name);
+        var monsters = DataFiles.Load("monsters.json", Ctx.MonsterData).Monsters.Select(m => m.Id).ToHashSet();
+        var biases = DataFiles.Load("palico.json", Ctx.Palico).Biases.Select(b => b.Name);
+        var h = ranch.Hunters;
+        Assert.Equal(biases.Order(), h.Colors.Select(c => c.Bias).Order());                 // each Support Bias has one color
+        Assert.Equal(6, h.Locales.Count);
+        foreach (var r in h.Locales.SelectMany(l => l.Ranks))
+        {
+            Assert.NotEmpty(r.Opens);
+            Assert.Contains(r.Secret, items.Keys);
+            Assert.All(r.Circles, c => Assert.Contains(c.Kind, h.Colors[c.Color].Kinds));
+            Assert.All(r.Circles.SelectMany(c => c.Items).Concat(r.Each.SelectMany(e => e)), i => Assert.Contains(i.Item, items.Keys));
+            Assert.All(r.Each, e => Assert.Equal((100, 100), (e.Sum(i => i.Percent), e.Sum(i => i.RarePercent))));
+            Assert.All(r.Targets, t => Assert.Contains(t.Monster, monsters));
+            Assert.All(r.Targets, t => Assert.InRange(t.Items.Sum(i => i.Percent), 99, 101));     // rounded
+        }
+        var t = ranch.Trader;
+        Assert.Equal([20, 7, 17, 9], t.Contacts.Select(c => c.Orders.Count));
+        Assert.Equal(3, t.Carts.Count);
+        Assert.Equal(1000, t.Special.Single(s => items[s.Item] == "Kokoto Ticket").Points);
+        Assert.All(ranch.Dojo.Exp, e => Assert.Equal(1 + ranch.Dojo.Training.Count, e.Count));
+    }
+
+    [Fact]
     public void Combinations_say_how_many_they_make()
     {
         var combos = DataFiles.Load("combos.json", Ctx.ListCombo);

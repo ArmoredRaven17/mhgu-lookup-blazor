@@ -1,0 +1,84 @@
+@* What the Palico Dojo is for, what each option costs and how much experience its training gives. *@
+<p class="fs-13">Opens after the first quest you finish with a Palico hired. Costs are in Wycademy Points.</p>
+
+@foreach (var g in Dojo.Menu)
+{
+    <Section Title="@g.Name">
+        <table class="tbl elder-table">
+            <thead>
+                <tr>
+                    <th class="tbl-header" style="width: 26%">Option</th>
+                    <th class="tbl-header">What It Does</th>
+                    <th class="tbl-header" style="width: 30%">Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in g.Options)
+                {
+                    <tr @key="o.Name" class="tbl-row">
+                        <td class="tbl-cell">@o.Name</td>
+                        <td class="tbl-cell">
+                            @Format.Flat(o.Desc)
+                            @if (Details.GetValueOrDefault(o.Name).Note is { } note)
+                            {
+                                <div class="fs-12"><span class="text-muted">@note</span></div>
+                            }
+                            @if (o.Name == Retrain)
+                            {
+                                <div class="fs-12"><span class="text-muted">The new one is random. A </span><RanchItem Id="Dojo.Retrain" Names="Names" /><span class="text-muted"> lets you choose it.</span></div>
+                            }
+                        </td>
+                        <td class="tbl-cell">@Details.GetValueOrDefault(o.Name).Cost</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </Section>
+}
+
+<Section Title="Intense Training Experience">
+    <p class="fs-13">One round per quest. Above Level 10, the experience is multiplied by the Palico's Level ÷ 10.</p>
+    <table class="tbl elder-table">
+        <thead>
+            <tr>
+                <th class="tbl-header">Round</th>
+                <th class="tbl-header num">No Item</th>
+                @foreach (var i in Dojo.Training)
+                {
+                    <th @key="i" class="tbl-header num"><RanchItem Id="i" Names="Names" /></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Dojo.Exp.Count; i++)
+            {
+                <tr @key="i" class="tbl-row">
+                    <td class="tbl-cell">@(i + 1)</td>
+                    @foreach (var exp in Dojo.Exp[i])
+                    {
+                        <td class="tbl-cell num">@exp.ToString("N0")</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</Section>
+
+@code {
+    private const string Retrain = "Change Support/Skill";
+
+    // what the game's code charges and how long it takes, by the option's name
+    private static readonly Dictionary<string, (string Cost, string? Note)> Details = new()
+    {
+        ["Support Move Lesson"] = ("100 × its Gauge Use (at least 100)", "Up to 3 students. Takes 1 quest."),
+        ["Palico Skill Lesson"] = ("100 × its Memory (at least 100)", "Up to 3 students. Takes 1 quest."),
+        ["Forget a Move/Skill"] = ("Free", null),
+        ["Intense Training"] = ("100 per round", "2 to 10 rounds, more with higher Enthusiasm."),
+        ["Catnap"] = ("Free", "Takes 1 quest and recovers all of it."),
+        ["Meditation"] = ("Free", "Moves one place along the target list per quest."),
+        [Retrain] = ("500 for a Support Move, 300 for a Palico Skill", "Takes 1 quest."),
+    };
+
+    [Parameter, EditorRequired] public Dojo Dojo { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<int, string> Names { get; set; } = null!;
+}
