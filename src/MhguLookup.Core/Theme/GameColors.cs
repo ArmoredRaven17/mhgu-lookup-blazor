@@ -110,6 +110,32 @@ public static partial class GameColors
 
     public static string? AmmoColor(string name) => Ammos.FirstOrDefault(c => c.Pattern.IsMatch(name)).Color;
 
+    private static readonly string[] RecoilScale = ["Max", "V.High", "High", "Avg.", "Some", "Low", "V. Low", "Min"];
+    private static readonly string[] ReloadScale = ["Slowest", "Ext.Slow", "V. Slow", "Bel.Avg", "Average", "Abv.Avg", "V. Fast", "Fastest"];
+
+    /// <summary>A gun's recoil rating's colour, from red for the worst to green for the best, as in the MHFU LookUp.</summary>
+    public static string? RecoilColor(string rating) => ScaleColor(RecoilScale, rating);
+
+    /// <summary>The same for its reload rating.</summary>
+    public static string? ReloadColor(string rating) => ScaleColor(ReloadScale, rating);
+
+    private static string? ScaleColor(string[] scale, string rating)
+    {
+        var i = Array.IndexOf(scale, rating);
+        if (i < 0) return null;
+        // Hue 0 (red) to 120 (green), at 78% saturation and 92% value.
+        var hue = 2.0 * i / (scale.Length - 1);
+        const double max = 0.92, min = max * (1 - 0.78);
+        int C(double x) => (int)Math.Round((min + (max - min) * Math.Clamp(x, 0, 1)) * 255, MidpointRounding.AwayFromZero);
+        return $"rgb({C(2 - hue)},{C(hue)},{C(0)})";
+    }
+
+    /// <summary>The rarity text colours the other MHGU apps use, RARE 1 to 11.</summary>
+    private static readonly string[] Rarities =
+        ["#e0e0e0", "#c0a0dc", "#d4cc00", "#d87090", "#48b448", "#3888e8", "#d43838", "#20b8b8", "#e88030", "#ff50a0", "#cc00ff"];
+
+    public static string? RarityColor(int rarity) => rarity is >= 1 and <= 11 ? Rarities[rarity - 1] : null;
+
     /// <summary>Sharpness colours in the table's order, red to purple.</summary>
     public static IReadOnlyList<string> SharpColors { get; } = ["#d22b2b", "#e8822a", "#e8d22a", "#5cc23a", "#3a7fe0", "#f2f2f2", "#b05ad8"];
 

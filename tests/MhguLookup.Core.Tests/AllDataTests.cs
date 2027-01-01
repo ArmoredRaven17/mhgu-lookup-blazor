@@ -1,5 +1,6 @@
 using MhguLookup.Core.Lists;
 using MhguLookup.Core.Models;
+using MhguLookup.Core.Theme;
 
 namespace MhguLookup.Core.Tests;
 
@@ -345,6 +346,39 @@ public class AllDataTests
         Assert.Equal([new Trap("Pitfall Trap", new(12, 12, 25)), new Trap("Shock Trap", new(8, 8, 15))], m["em002_00"].Traps!);
         Assert.All(m["em013_00"].Traps!, t => Assert.Null(t.Seconds));             // Fatalis has times but is immune
         Assert.Equal("Pitfall Trap", Assert.Single(m["em057_00"].Traps!).Item);    // Zinogre's shock trap has not been read
+    }
+
+    [Fact]
+    public void Every_guns_ammo_and_ratings_have_a_place()
+    {
+        foreach (var file in new[] { "weapons/w04.json", "weapons/w06.json" })
+        foreach (var gun in DataFiles.Load(file, Ctx.WeaponClass).Weapons.SelectMany(w => w.Levels).Select(l => l.Gun!))
+        {
+            var shown = AmmoTable.Groups(gun.Ammo).SelectMany(g => g.Rows).SelectMany(r => r.Cells).Count(c => int.TryParse(c, out _));
+            Assert.Equal(gun.Ammo.Count, shown);
+            Assert.NotNull(GameColors.RecoilColor(gun.Recoil));
+            Assert.NotNull(GameColors.ReloadColor(gun.Reload));
+        }
+    }
+
+    [Fact]
+    public void Ammo_is_listed_by_level_and_group()
+    {
+        var groups = AmmoTable.Groups([new("Normal S Lv1", 7), new("Normal S Lv3", 11), new("Para S Lv1", 3), new("Paint S", 2)]);
+        Assert.Equal(["Main Ammo", "Status", "Misc"], groups.Select(g => g.Title));
+        Assert.Equal(["7", "—", "11"], groups[0].Rows.Single().Cells);
+        Assert.Equal(["3", "—", ""], groups[1].Rows.Single().Cells);
+        Assert.Equal(["2", "", ""], groups[2].Rows.Single().Cells);
+    }
+
+    [Fact]
+    public void Every_weapon_material_links_to_an_item()
+    {
+        var items = DataFiles.Load("items.json", Ctx.ListItem).ToDictionary(i => i.Name, i => i.Id);   // names are unique
+        var index = DataFiles.Load("weapons.json", Ctx.WeaponIndex);
+        var mats = index.Classes.SelectMany(c => DataFiles.Load($"weapons/{c.Id}.json", Ctx.WeaponClass).Weapons)
+            .SelectMany(w => w.Levels.SelectMany(l => l.Cost ?? []).Concat((w.Create ?? []).SelectMany(c => c.Mats)));
+        Assert.All(mats.Where(m => !m.IsPoints).Select(m => m.Name).Distinct(), n => Assert.Contains(n, items));
     }
 
     [Fact]

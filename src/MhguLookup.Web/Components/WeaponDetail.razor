@@ -1,5 +1,5 @@
-@* A weapon: every level's stats (pick a level), its upgrade paths, costs, names and descriptions.
-   A horn waits for its songs, so that panel does not appear late and move the others. *@
+@* A weapon, laid out as in the MHFU LookUp: pick a level, then everything about that level, one open section after another.
+   It waits for the songs and item links, so no section appears late and moves the others. *@
 @inject Icons Icons
 @inject LookupData Data
 
@@ -9,8 +9,9 @@
     var level = w.Levels.FirstOrDefault(l => l.Lv == _lv) ?? w.Levels[^1];
     var path = $"weapons/{cls.Id}/{w.Row}";
     var from = w.From is { } link ? ByRow.GetValueOrDefault(link.Row) : null;
+    var create = w.Create?.FirstOrDefault(c => c.Level == level.Lv);
     // A horn plays a song when every note the song uses is one of the horn's notes.
-    var mine = level.Notes is { } notes && _songs is not null ? _songs.Songs.Where(s => s.Notes.All(notes.Contains)).ToList() : [];
+    var songs = level.Notes is { } notes && _songs is not null ? _songs.Songs.Where(s => s.Notes.All(notes.Contains)).ToList() : [];
 }
 @if (!_ready)
 {
@@ -18,8 +19,8 @@
     return;
 }
 <div style="max-width: 900px">
-    <DetailHeader Title="@FormAt(_lv).Name" Icon="@Icons.Weapon(cls.Id, w.Rarity)"
-                  Sub="@($"{cls.Name} · Rarity {w.Rarity}{(w.Forms.Count > 1 ? $" · {w.Name} line" : "")}")">
+    <DetailHeader Title="@FormAt(level.Lv).Name" Icon="@Icons.Weapon(cls.Id, w.Rarity)"
+                  Sub="@($"{cls.Name}{(w.Forms.Count > 1 ? $" · {w.Name} line" : "")}")">
         <BookmarkButton Bookmark="new Bookmark(Type, Key, w.Name, path)" />
     </DetailHeader>
 
@@ -29,144 +30,149 @@
             @foreach (var l in w.Levels)
             {
                 var lv = l.Lv;
-                <button class="@(lv == _lv ? "chip active" : "chip") fs-12" @onclick="() => _lv = lv">Lv @lv</button>
+                <button @key="lv" class="@(lv == level.Lv ? "chip active" : "chip") fs-12" @onclick="() => _lv = lv">Lv @lv</button>
             }
         </div>
     }
 
-    <FoldGroup Name="weapons" Titles="Titles(level, mine.Count > 0)">
-        <FoldPanel Title="@($"Level {level.Lv}")">
-            <WeaponStats Weapon="w" Level="level" Sharpness="Sharpness" />
-        </FoldPanel>
+    <Section Title="Stats">
+        <div class="flex-wrap-top">
+            <WeaponStats Weapon="w" Level="level" />
+            @if (w.Levels.Count > 1)
+            {
+                <div class="scroll-x">
+                    <table class="tbl weapon-levels">
+                        <thead>
+                            <tr>
+                                @foreach (var h in new[] { "Lv", "Name", "Attack", w.Element is not null ? "Element" : null, "Affinity", "Slots" }.OfType<string>())
+                                {
+                                    <th class="tbl-header" style="text-align: left">@h</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in w.Levels)
+                            {
+                                var lv = l.Lv;
+                                <tr @key="lv" class="tbl-row clickable @(lv == level.Lv ? "selected-row" : "")" @onclick="() => _lv = lv">
+                                    <td class="tbl-cell">@l.Lv</td>
+                                    <td class="tbl-cell">@FormAt(l.Lv).Name</td>
+                                    <td class="tbl-cell">@l.Raw</td>
+                                    @if (w.Element is not null)
+                                    {
+                                        <td class="tbl-cell"><ElementText Weapon="w" Level="l" /></td>
+                                    }
+                                    <td class="tbl-cell">@(l.Aff)%</td>
+                                    <td class="tbl-cell"><SlotsText N="l.Slots" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </Section>
 
-        @if (mine.Count > 0)
+    @if (level.Sharp is not null)
+    {
+        <Section Title="Sharpness">
+            @for (var h = 0; h < 3; h++)
+            {
+                if (h > 0)
+                {
+                    <p class="caption">+@h Handicraft</p>
+                }
+                <SharpnessBar Row="Sharpness[level.SharpRow]" Length="level.SharpLength + 25 * h" Max="MaxSharpness" />
+            }
+        </Section>
+    }
+
+    @if (songs.Count > 0)
+    {
+        <Section Title="Songs">
+            @foreach (var s in songs)
+            {
+                <div class="horn-song">
+                    <div>
+                        <NoteIcons Notes="s.Notes" Size="16" />
+                        <span class="horn-song-name">@s.Name</span>
+                        <span class="text-muted fs-12">— @s.Effect</span>
+                    </div>
+                    <p class="text-muted fs-11">Encore: @s.Encore</p>
+                </div>
+            }
+        </Section>
+    }
+
+    @if (level.Bow is { } bow)
+    {
+        <Section Title="Bow Details"><WeaponBow Bow="bow" /></Section>
+    }
+
+    @if (level.Gun is { } gun)
+    {
+        <WeaponAmmo Gun="gun" />
+    }
+
+    @* A level can be upgraded to, created, or both. *@
+    <Section Title="Materials">
+        @if (create is null || level.Lv > 1 || from is not null)
         {
-            <FoldPanel Title="Songs"><SongTable Songs="mine" /></FoldPanel>
+            <p class="caption">Upgrade</p>
+            <Materials List Mats="@(level.Cost ?? [])" Zenny="level.Zenny" Ids="_itemIds" />
         }
-
-        @if (w.Into.Count > 0)
+        @if (create is not null)
         {
-            <FoldPanel Title="Upgrade Paths">
-                <ul class="plain-list fs-13">
+            <p class="caption">Create</p>
+            <Materials List Mats="create.Mats" Zenny="create.Zenny" Ids="_itemIds" />
+        }
+    </Section>
+
+    @if (from is not null || w.Into.Count > 0)
+    {
+        <Section Title="Upgrade Path">
+            @if (from is not null)
+            {
+                <p class="fs-13"><span class="text-muted fs-11">Upgrades from: </span><a href="weapons/@cls.Id/@from.Row">@from.Name</a><span class="text-muted"> (Lv @w.From!.Level)</span></p>
+            }
+            @if (w.Into.Count > 0)
+            {
+                <p class="caption">Upgrades into:</p>
+                <div class="upgrades-into fs-13">
                     @foreach (var t in w.Into)
                     {
-                        <li style="margin: 2px 0">
+                        <div @key="t">
                             @if (ByRow.GetValueOrDefault(t.Row) is { } to)
                             {
-                                <a href="weapons/@cls.Id/@t.Row">@to.Name</a>
+                                <span>└ </span><a href="weapons/@cls.Id/@t.Row">@to.Name</a>
                             }
                             else
                             {
-                                @($"#{t.Row}")
+                                @($"└ #{t.Row}")
                             }
                             <span class="text-muted"> (Lv @t.Level)</span>
-                        </li>
+                        </div>
                     }
-                </ul>
-            </FoldPanel>
-        }
-
-        <FoldPanel Title="Stats">
-            <div class="scroll-x">
-                <table class="tbl">
-                    <thead>
-                        <tr>
-                            @foreach (var h in new[] { "Lv", "Name", "Attack", "Affinity", w.Element is not null ? "Element" : null, "Slots" }.OfType<string>())
-                            {
-                                <th class="tbl-header" style="text-align: left">@h</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var l in w.Levels)
-                        {
-                            var lv = l.Lv;
-                            <tr @key="lv" class="tbl-row clickable @(lv == _lv ? "selected-row" : "")" @onclick="() => _lv = lv">
-                                <td class="tbl-cell">@l.Lv</td>
-                                <td class="tbl-cell" style="white-space: nowrap">@FormAt(l.Lv).Name</td>
-                                <td class="tbl-cell">@l.Raw</td>
-                                <td class="tbl-cell">@(l.Aff)%</td>
-                                @if (w.Element is not null)
-                                {
-                                    <td class="tbl-cell" style="white-space: nowrap"><ElementText Weapon="w" Level="l" /></td>
-                                }
-                                <td class="tbl-cell"><SlotsText N="l.Slots" /></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </FoldPanel>
-
-        <FoldPanel Title="Cost">
-            <div class="scroll-x">
-                <table class="tbl" style="width: 100%">
-                    <thead>
-                        <tr>
-                            @foreach (var h in new[] { "Lv", "Name", "Materials" })
-                            {
-                                <th class="tbl-header" style="text-align: left">@h</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var l in w.Levels)
-                        {
-                            var lv = l.Lv;
-                            var forge = w.Create?.FirstOrDefault(c => c.Level == lv);
-                            var upgradedFrom = lv == 1 ? from : null;
-                            <tr @key="lv" class="tbl-row clickable @(lv == _lv ? "selected-row" : "")" @onclick="() => _lv = lv">
-                                <td class="tbl-cell">@l.Lv</td>
-                                <td class="tbl-cell" style="white-space: nowrap">@FormAt(l.Lv).Name</td>
-                                <td class="tbl-cell">
-                                    @* A level can be forged, upgraded to, or both; each way is named when there is more than one. *@
-                                    @if (forge is not null)
-                                    {
-                                        if (upgradedFrom is not null || lv > 1)
-                                        {
-                                            <div class="text-muted">Forge</div>
-                                        }
-                                        <Materials List Mats="forge.Mats" Zenny="forge.Zenny" />
-                                    }
-                                    @if (upgradedFrom is not null)
-                                    {
-                                        <div style="@(forge is null ? null : "margin-top: 6px")">
-                                            <span class="text-muted">Upgrade from</span> <a href="weapons/@cls.Id/@upgradedFrom.Row">@upgradedFrom.Name</a>
-                                            <span class="text-muted">@($" at Lv {w.From!.Level}")</span>
-                                        </div>
-                                    }
-                                    else if (forge is not null && lv > 1)
-                                    {
-                                        <div class="text-muted" style="margin-top: 6px">Lv @(lv - 1) → @lv</div>
-                                    }
-                                    @if (forge is null || upgradedFrom is not null || lv > 1)
-                                    {
-                                        <Materials List Mats="@(l.Cost ?? [])" Zenny="l.Zenny" />
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </FoldPanel>
-
-        <FoldPanel Title="Names and Descriptions">
-            @foreach (var f in w.Forms)
-            {
-                <div @key="f.Name" class="card" style="margin-bottom: 10px">
-                    <h3 class="fs-15" style="margin-bottom: 6px; color: var(--accent)">
-                        @f.Name <span class="text-muted fs-12">from Lv @f.From</span>
-                    </h3>
-                    <GameTextView Text="@f.Text" Class="fs-13" />
                 </div>
             }
-        </FoldPanel>
-    </FoldGroup>
+        </Section>
+    }
 
-    <FoldPanel Title="Notes">
+    <Section Title="Names and Descriptions">
+        @foreach (var f in w.Forms)
+        {
+            <div @key="f.From" class="card" style="margin-bottom: 10px">
+                <h3 class="fs-15" style="margin-bottom: 6px; color: var(--accent)">
+                    @f.Name <span class="text-muted fs-12">from Lv @f.From</span>
+                </h3>
+                <GameTextView Text="@f.Text" Class="fs-13" />
+            </div>
+        }
+    </Section>
+
+    <Section Title="Notes">
         <NotesBox Target="@(new NoteTarget(Type, Key, w.Name, cls.Name, path))" />
-    </FoldPanel>
+    </Section>
 </div>
 
 @code {
@@ -179,31 +185,25 @@
 
     private int _lv;
     private HornSongs? _songs;
+    private IReadOnlyDictionary<string, int>? _itemIds;
     private bool _ready;
 
     private string Key => $"{Class.Id}/{Weapon.Row}";
+
+    // Every gauge is drawn against the longest one in the game, so lengths compare across weapons.
+    private int MaxSharpness => Sharpness.Max(r => r[^1]);
 
     // Opens on the weapon's top level.
     protected override async Task OnInitializedAsync()
     {
         _lv = Weapon.Levels[^1].Lv;
-        if (Weapon.Levels.Any(l => l.Notes is not null))
+        try
         {
-            try { _songs = await Data.HornSongs(); }
-            catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
+            _itemIds = await Data.ItemIds();
+            if (Weapon.Levels.Any(l => l.Notes is not null)) _songs = await Data.HornSongs();
         }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); }
         _ready = true;
-    }
-
-    // The panels in the group. The level panel's title changes with the level: a remembered "Level 5" is not among the
-    // titles at another level, and the group then opens its first panel, which is the level's.
-    private List<string> Titles(WeaponLevel level, bool songs)
-    {
-        List<string> titles = [$"Level {level.Lv}"];
-        if (songs) titles.Add("Songs");
-        if (Weapon.Into.Count > 0) titles.Add("Upgrade Paths");
-        titles.AddRange(["Stats", "Cost", "Names and Descriptions"]);
-        return titles;
     }
 
     /// <summary>The name the weapon has at a level: the last form that starts at or below it.</summary>

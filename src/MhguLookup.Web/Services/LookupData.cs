@@ -43,6 +43,12 @@ public sealed class LookupData(HttpClient http)
     public Task<EquipIconMap> EquipIcons() => Load("equip-icons.json", Ctx.EquipIconMap);
     public Task<Dictionary<string, string>> MonsterIcons() => Load("monster-icons.json", Ctx.DictionaryStringString);
 
+    private IReadOnlyDictionary<string, int>? _itemIds;
+
+    /// <summary>Each item's id by its name, to link an item that is only named.</summary>
+    public async Task<IReadOnlyDictionary<string, int>> ItemIds() =>
+        _itemIds ??= (await Items()).ToDictionary(i => i.Name, i => i.Id);
+
     private async Task<T> Load<T>(string file, JsonTypeInfo<T> type) where T : class
     {
         var task = _cache.GetOrAdd(file, async f => await Fetch($"data/{f}", type));

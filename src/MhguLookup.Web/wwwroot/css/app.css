@@ -363,6 +363,25 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 .clickable { cursor: pointer; }
 .tbl-row.selected-row { background: var(--header-bg); outline: 1px solid var(--accent); }
 
+/* ── Weapons ── */
+.flex-wrap-top > .scroll-x { max-width: 100%; }
+.caption { margin: 8px 0 4px; color: var(--muted); font-size: calc(11px * var(--text-scale)); }
+.section > h3 + .caption { margin-top: 0; }
+.weapon-stats .row-label { min-width: calc(110px * var(--text-scale)); }
+.weapon-levels .tbl-cell { white-space: nowrap; font-size: calc(12px * var(--text-scale)); }
+.tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag { border: 1px solid var(--border); border-radius: 3px; padding: 2px 8px; font-weight: 600; font-size: calc(12px * var(--text-scale)); }
+.horn-song { margin-bottom: 8px; }
+.horn-song > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.horn-song > p { margin: 2px 0 0 4px; font-style: italic; }
+.horn-song-name { font-weight: 600; font-size: calc(13px * var(--text-scale)); }
+.ammo-table { border-collapse: collapse; font-size: calc(13px * var(--text-scale)); }
+.ammo-table th { font-weight: 400; font-size: calc(11px * var(--text-scale)); }
+.ammo-table :is(th, td) { padding: 0; text-align: center; min-width: calc(46px * var(--text-scale)); }
+.ammo-table :is(th, td):first-child { text-align: left; min-width: calc(150px * var(--text-scale)); }
+.ammo-table .ammo-group { padding-top: 6px; color: var(--muted); font-weight: 600; font-size: calc(11px * var(--text-scale)); }
+.upgrades-into { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; }
+
 /* ── Monsters ── */
 .quest-stats .tbl-cell { font-size: calc(12px * var(--text-scale)); }
 .quest-stats > tbody > tr > .tbl-cell:nth-child(-n+2), .quest-stats > tbody > tr > .tbl-cell:last-child { white-space: nowrap; }

@@ -1,0 +1,39 @@
+@* A bow's arc shot, charge shots and coatings. *@
+
+<p class="caption">Arc Shot</p>
+<div class="tag-row"><span class="tag">@Bow.Arc.Replace("Arc Shot: ", "")</span></div>
+
+<p class="caption">Charge Shots</p>
+<div class="tag-row">
+    @for (var i = 0; i < Bow.Shots.Count; i++)
+    {
+        var shot = Bow.Shots[i];
+        <span class="tag" style="color: @GameColors.ShotColor(shot)">
+            @shot
+            @if (i >= Bow.Open)
+            {
+                <span class="text-muted" style="font-weight: 400" title="Needs the Load Up skill"> (Load Up)</span>
+            }
+        </span>
+    }
+</div>
+
+<p class="caption">Usable Coatings</p>
+<div class="tag-row">
+    @foreach (var c in Bow.Coatings)
+    {
+        var color = GameColors.CoatingColor(c);
+        if (color is not null && Bow.Boost?.Contains(c) == true)
+        {
+            <span class="tag" title="Coating Boosts" style="color: @color; border-color: @color; background: @(color)38; font-weight: 700">@c</span>
+        }
+        else
+        {
+            <span class="tag" style="color: @color">@c</span>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public BowStats Bow { get; set; } = null!;
+}

@@ -1,0 +1,73 @@
+@* A bowgun's rapid fire, ammo, internal ammo and crouching fire. *@
+
+@if (Gun.Rapid is { Count: > 0 } rapid)
+{
+    <Section Title="Rapid Fire">
+        <table class="tbl">
+            <thead><tr><th class="tbl-header">Ammo</th><th class="tbl-header">Shots</th><th class="tbl-header">Power</th><th class="tbl-header">Wait</th></tr></thead>
+            <tbody>
+                @foreach (var a in rapid)
+                {
+                    <tr class="tbl-row"><td class="tbl-cell" style="@Style(a.Ammo)">@a.Ammo</td><td class="tbl-cell">@a.Shots</td><td class="tbl-cell">@(a.Power)%</td><td class="tbl-cell">@a.Wait</td></tr>
+                }
+            </tbody>
+        </table>
+    </Section>
+}
+
+<Section Title="Ammo">
+    <table class="ammo-table">
+        <thead><tr><th></th><th>Lv1</th><th>Lv2</th><th>Lv3</th></tr></thead>
+        @foreach (var group in AmmoTable.Groups(Gun.Ammo))
+        {
+            <tbody @key="group.Title">
+                <tr><td colspan="4" class="ammo-group">@group.Title</td></tr>
+                @foreach (var row in group.Rows)
+                {
+                    <tr>
+                        <td style="@Style(row.Name)">@row.Name</td>
+                        @foreach (var cell in row.Cells)
+                        {
+                            <td>@cell</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+</Section>
+
+@if (Gun.Internal.Count > 0)
+{
+    <Section Title="Internal Ammo">
+        <table class="tbl">
+            <thead><tr><th class="tbl-header">Ammo</th><th class="tbl-header">Total</th><th class="tbl-header">Clip</th></tr></thead>
+            <tbody>
+                @foreach (var a in Gun.Internal)
+                {
+                    <tr class="tbl-row"><td class="tbl-cell" style="@Style(a.Ammo)">@a.Ammo</td><td class="tbl-cell">@a.Total</td><td class="tbl-cell">@a.Clip</td></tr>
+                }
+            </tbody>
+        </table>
+    </Section>
+}
+
+@if (Gun.Crouch is { Count: > 0 } crouch)
+{
+    <Section Title="Crouching Fire">
+        <table class="tbl">
+            <tbody>
+                @foreach (var a in crouch)
+                {
+                    <tr class="tbl-row"><td class="tbl-cell" style="@Style(a.Name)">@a.Name</td><td class="tbl-cell" style="text-align: right">@a.Qty</td></tr>
+                }
+            </tbody>
+        </table>
+    </Section>
+}
+
+@code {
+    [Parameter, EditorRequired] public GunStats Gun { get; set; } = null!;
+
+    private static string? Style(string ammo) => GameColors.AmmoColor(ammo) is { } c ? $"color: {c}; font-weight: 600" : null;
+}

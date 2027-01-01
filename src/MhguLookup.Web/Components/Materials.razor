@@ -1,5 +1,6 @@
 @* A material list: "Iron Ore ×3", or "Ore materials 4 pts" for a material-point cost.
-   List puts one material per line instead of a comma-separated run, then the zenny when it is given. *@
+   List puts one material per line instead of a comma-separated run, then the zenny when it is given.
+   With Ids, each item links to its page. *@
 
 @if (Mats.Count == 0)
 {
@@ -36,8 +37,11 @@ else
     [Parameter, EditorRequired] public IReadOnlyList<Material> Mats { get; set; } = [];
     [Parameter] public bool List { get; set; }
     [Parameter] public int? Zenny { get; set; }
+    [Parameter] public IReadOnlyDictionary<string, int>? Ids { get; set; }
 
-    private static RenderFragment One(Material m) => m.IsPoints
+    private RenderFragment One(Material m) => m.IsPoints
         ? @<text>@m.Name materials <span class="text-muted">@m.Qty pts</span></text>
+        : Ids is not null && Ids.TryGetValue(m.Name, out var id)
+        ? @<text><a href="items/@id"><ItemName Name="@m.Name" Id="id" /></a> <span class="text-muted">×@m.Qty</span></text>
         : @<text><ItemName Name="@m.Name" /> <span class="text-muted">×@m.Qty</span></text>;
 }
