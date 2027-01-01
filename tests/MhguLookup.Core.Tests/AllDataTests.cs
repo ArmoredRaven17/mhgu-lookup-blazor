@@ -385,6 +385,16 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Combinations_say_how_many_they_make()
+    {
+        var combos = DataFiles.Load("combos.json", Ctx.ListCombo);
+        Assert.Equal(183, combos.Count);
+        Assert.All(combos, c => Assert.InRange(c.Qty[0], 1, c.Qty[1]));
+        string Amount(string result) => combos.First(c => c.Result == result).Amount;
+        Assert.Equal(("1", "2-4", "5", "28-30"), (Amount("Potion"), Amount("Normal S Lv2"), Amount("Iron Ore"), Amount("Alchemy Bullet")));
+    }
+
+    [Fact]
     public void Armor_sets_switch_to_their_other_versions()
     {
         var sets = DataFiles.Load("armor.json", Ctx.ListArmorSet);

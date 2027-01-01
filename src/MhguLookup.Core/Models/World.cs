@@ -206,7 +206,12 @@ public sealed record Item(int Id, string Name, string Desc, int Rarity, int Carr
     string Section, string? Part);
 
 /// <param name="Ids">The item ids of A, B and the result.</param>
-public sealed record Combo(string A, string B, string Result, int Rate, int[] Ids);
+/// <param name="Qty">The fewest and the most it makes.</param>
+public sealed record Combo(string A, string B, string Result, int Rate, int[] Qty, int[] Ids)
+{
+    /// <summary>As the game's combining menu shows it: "3", or "2-4".</summary>
+    public string Amount => Qty[0] == Qty[1] ? $"{Qty[0]}" : $"{Qty[0]}-{Qty[1]}";
+}
 
 /// <summary>A Hunting Style: the style select's summary and description, and its SP State.</summary>
 public sealed record Style(string Key, string Name, string Short, string Full, string Sp);

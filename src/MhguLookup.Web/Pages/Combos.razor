@@ -4,57 +4,70 @@
 <PageTitle>Combo List · MHGU LookUp</PageTitle>
 
 <div class="combos">
-    <div style="padding: 16px 16px 4px">
-        <h1 class="page-title" style="margin: 0">Combo List</h1>
-        <p class="text-muted fs-13" style="margin-top: 2px">Every combination in the game, with its base success rate.</p>
-    </div>
-    <div class="panel-bar" style="max-width: 420px; border-bottom: none">
+    <div class="combos-bar">
         <input type="search" class="panel-input" placeholder="Search an ingredient or result…" aria-label="Search combinations"
                @bind="_search" @bind:event="oninput" />
     </div>
-    <div style="overflow-y: auto; flex: 1; padding: 8px 16px 16px">
+    <div class="combos-list">
         @if (Error is not null)
         {
             <p class="text-muted fs-13">@Error</p>
         }
-        <table class="tbl">
-            <thead>
-                <tr>
-                    @foreach (var h in new[] { "Result", "Ingredient", "Ingredient", "Success" })
-                    {
-                        <th class="tbl-header" style="text-align: left">@h</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var c in Shown)
-                {
-                    <tr class="tbl-row">
-                        <td class="tbl-cell">@ItemLink(c.Result, c.Ids[2])</td>
-                        <td class="tbl-cell">@ItemLink(c.A, c.Ids[0])</td>
-                        <td class="tbl-cell">@ItemLink(c.B, c.Ids[1])</td>
-                        <td class="tbl-cell" style="text-align: right">@(c.Rate)%</td>
+        else if (!Loading && _shown.Count == 0)
+        {
+            <p class="text-muted fs-13">No combinations found.</p>
+        }
+        else if (!Loading)
+        {
+            <h2>Combo List</h2>
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        @foreach (var (h, i) in Heads.Select((h, i) => (h, i)))
+                        {
+                            <th @key="i" class="tbl-header">@h</th>
+                        }
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var c in _shown)
+                    {
+                        <tr @key="c" class="tbl-row">
+                            <td class="tbl-cell">@ItemLink(c.Result, c.Ids[2])</td>
+                            <td class="tbl-cell"><span class="text-muted">=</span></td>
+                            <td class="tbl-cell">@ItemLink(c.A, c.Ids[0])</td>
+                            <td class="tbl-cell"><span class="text-muted">+</span></td>
+                            <td class="tbl-cell">@ItemLink(c.B, c.Ids[1])</td>
+                            <td class="tbl-cell"><span style="color: @GameColors.ComboRateColor(c.Rate); font-weight: 600">@(c.Rate)%</span></td>
+                            <td class="tbl-cell"><span class="text-muted">@c.Amount</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </div>
 </div>
 
 @code {
-    private IReadOnlyList<Combo> _combos = [];
-    private string _search = "";
+    private static readonly string[] Heads = ["Product", "", "Item 1", "", "Item 2", "Success Chance", "Qty"];
 
-    private IEnumerable<Combo> Shown
+    private IReadOnlyList<Combo> _combos = [];
+    private IReadOnlyList<Combo> _shown = [];
+    private string _text = "";
+
+    private string _search
     {
-        get
+        get => _text;
+        set
         {
-            var q = _search.Trim();
-            return q.Length == 0 ? _combos : _combos.Where(c => $"{c.A} {c.B} {c.Result}".Contains(q, StringComparison.OrdinalIgnoreCase));
+            _text = value;
+            var q = value.Trim();
+            _shown = q.Length == 0 ? _combos : _combos.Where(c =>
+                new[] { c.Result, c.A, c.B }.Any(name => name.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
         }
     }
 
-    protected override Task OnInitializedAsync() => LoadAsync(async () => _combos = await Data.Combos());
+    protected override Task OnInitializedAsync() => LoadAsync(async () => _shown = _combos = await Data.Combos());
 
     private static RenderFragment ItemLink(string name, int id) => @<a href="items/@id"><ItemName Name="@name" Id="id" /></a>;
 }

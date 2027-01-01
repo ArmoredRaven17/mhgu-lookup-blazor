@@ -498,6 +498,18 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 .fs-18 { font-size: calc(18px * var(--text-scale)); }
 .fs-20 { font-size: calc(20px * var(--text-scale)); }
 .combos { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.combos-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 16px; }
+.combos-bar .panel-input { max-width: 300px; padding: 4px 10px; font-size: calc(12px * var(--text-scale)); }
+.combos-list { flex: 1; overflow: auto; padding: 12px 16px 16px; }
+.combos-list h2 { margin: 0 0 4px; font-weight: 700; font-size: calc(14px * var(--text-scale)); }
+.combos-list .tbl { width: 100%; }
+.combos-list .tbl-header { text-align: left; }
+.combos-list :is(th, td):nth-child(n+6) { text-align: right; }
+.combos-list a { color: var(--text); text-decoration: none; }
+.combos-list td:first-child a { font-weight: 600; }
+@media (hover: hover) { .combos-list a:hover { text-decoration: underline; } }
+.combos-list .item-name { gap: 6px; }
+.combos-list .icon-18 { width: calc(22px * var(--text-scale)); height: calc(22px * var(--text-scale)); }
 .num { text-align: right; white-space: nowrap; }
 
 /* ── Bookmarks, Notes, Settings, Help, About ── */

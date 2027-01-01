@@ -136,6 +136,9 @@ public static partial class GameColors
 
     public static string? RarityColor(int rarity) => rarity is >= 1 and <= 11 ? Rarities[rarity - 1] : null;
 
+    /// <summary>A combination's success chance, as the MHFU LookUp colours it: high, middling or low.</summary>
+    public static string ComboRateColor(int percent) => percent >= 90 ? "var(--positive)" : percent >= 70 ? "#d9a441" : "var(--negative)";
+
     /// <summary>Sharpness colours in the table's order, red to purple.</summary>
     public static IReadOnlyList<string> SharpColors { get; } = ["#d22b2b", "#e8822a", "#e8d22a", "#5cc23a", "#3a7fe0", "#f2f2f2", "#b05ad8"];
 
