@@ -30,6 +30,14 @@ public sealed class Icons(LookupData data)
     /// <summary>An item's icon, by id when known, otherwise by name.</summary>
     public string? Item(string name, int? id = null) => (id is { } i ? ItemById(i) : null) ?? ItemByName(name);
 
+    private const int VeGoldenTicket = 1816;
+
+    /// <summary>
+    /// Stands for the Veggie Elder, for whom no icon was found on the game's HUD, map or quest sheets: one of his own tickets,
+    /// the golden because the plain one is the green of the Gathering pins.
+    /// </summary>
+    public string? VeggieElder => ItemById(VeGoldenTicket);
+
     public string? Monster(string? id) =>
         id is not null && _monsters.TryGetValue(id, out var f) ? $"icons/monster/{f}.png" : null;
 

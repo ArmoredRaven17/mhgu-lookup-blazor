@@ -18,6 +18,7 @@
         var open = areas.FirstOrDefault(x => x.Area == _area);              // null: the full map
         var points = shown.Areas.FirstOrDefault(x => x.Area == _area);      // null too for a base camp with none
         IReadOnlyList<GatherArea> listed = open is null ? shown.Areas : points is null ? [] : [points];
+        var elder = ElderMarkers(m.Map, open, areas);
         var src = open is null ? $"maps/m{m.Map:00}.png" : $"maps/m{m.Map:00}a{open.Area:00}.png";
         <div @key="id">
             <div class="gather-bar" @ref="_bar">
@@ -41,13 +42,18 @@
                     <div class="gather-side">
                         <GatherMapView @key="src" Src="@src" Alt="@(open?.Title ?? m.Name)" Picked="@_picked?.Number" OnPick="PickPoint"
                                        Pins="@(open is null ? WholePins(shown, areas) : points is null ? [] : AreaPins(points))"
-                                       Links="@(open is null ? WholeLinks(areas) : ExitLinks(open, areas))" OnArea="OpenArea" />
-                        @if (listed.Count > 0)
+                                       Links="@(open is null ? WholeLinks(areas) : ExitLinks(open, areas))" OnArea="OpenArea"
+                                       Markers="elder" />
+                        @if (listed.Count > 0 || elder.Count > 0)
                         {
                             <div class="map-key fs-12">
                                 @foreach (var kind in Kinds.Where(k => listed.Any(a => a.Points.Any(p => p.Kind == k))))
                                 {
                                     <span class="@GatherMapView.KindCss(kind)"><span class="map-pin dot"></span>@kind</span>
+                                }
+                                @if (elder.Count > 0)
+                                {
+                                    <span class="item-name"><img src="@Icons.VeggieElder" alt="" class="icon-18" />Veggie Elder</span>
                                 }
                             </div>
                             <p class="text-muted fs-12" style="text-align: center">*Nodes and Numbers can be clicked</p>
@@ -80,6 +86,7 @@
     private IReadOnlyList<ListEntry> _entries = [];
     private string _rank = "Low Rank";
     private Dictionary<int, IReadOnlyList<MapArea>> _areas = [];     // by locale
+    private Dictionary<int, IReadOnlyList<ElderSpot>> _elder = [];   // where the Veggie Elder is, by locale
     private int? _area;                 // the area picked in the dropdown or on a map; null is the full map
     private GatherTable.Pick? _picked;  // the point picked on a map
     private string? _shownId;
@@ -97,6 +104,7 @@
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
         _areas = (await Data.MapAreas()).ToDictionary(m => m.Map, m => m.Areas);
+        _elder = (await Data.VeggieElder()).Maps.ToDictionary(m => m.Map, m => m.Places);
         _maps = await Data.Gathering();
         _entries = _maps.Select(m => new ListEntry(
             Key: m.Map.ToString(),
@@ -140,6 +148,21 @@
 
     private static List<GatherMapView.Link> ExitLinks(MapArea from, IReadOnlyList<MapArea> areas) =>
         from.Exits.Select(e => new GatherMapView.Link(e.Area, areas.First(a => a.Area == e.Area).Title, null, e.Box)).ToList();
+
+    private List<GatherMapView.Marker> ElderMarkers(int map, MapArea? open, IReadOnlyList<MapArea> areas)
+    {
+        List<GatherMapView.Marker> markers = [];
+        if (!_elder.TryGetValue(map, out var places)) return markers;
+        foreach (var p in places.Where(p => open is null || p.Area == open.Area))
+        {
+            var (x, y) = open is null ? (p.At.WholeX, p.At.WholeY) : (p.At.AreaX, p.At.AreaY);
+            if (x is null || y is null) continue;
+            var title = (open is null ? $"{areas.First(a => a.Area == p.Area).Title} · " : "") + "Veggie Elder"
+                + (places.Count > 1 ? $" · {p.Time}" : "");
+            markers.Add(new(title, Icons.VeggieElder, $"veggieelder/{map}", x.Value, y.Value));
+        }
+        return markers;
+    }
 
     private static string NodeName(GatherPoint p) => p.Secret ? $"{p.Kind} · Secret Area" : p.Kind;
 

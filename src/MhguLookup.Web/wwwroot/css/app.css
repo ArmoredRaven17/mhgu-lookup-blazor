@@ -490,9 +490,25 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 .gather-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-link { cursor: pointer; fill: transparent; }
 .map-link:hover { fill: rgba(255, 255, 255, 0.28); }
-.gather-map .map-pin { position: absolute; transform: translate(-50%, -50%); border: none; padding: 0; cursor: pointer; }
-.gather-map .map-pin.picked { z-index: 1; outline: 2px solid #fff; outline-offset: 1px; }
-.gather-map .map-pin:hover { z-index: 1; }
+.gather-map .map-pin { position: absolute; z-index: 1; transform: translate(-50%, -50%); border: none; padding: 0; cursor: pointer; }
+.gather-map .map-pin.picked { z-index: 2; outline: 2px solid #fff; outline-offset: 1px; }
+.gather-map .map-pin:hover { z-index: 2; }
+/* under the pins, which are smaller, so that both show */
+.gather-map .map-marker { position: absolute; transform: translate(-50%, -50%); line-height: 0; }
+.gather-map .map-marker img { width: 22px; height: 22px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.map-lit { fill: rgba(255, 255, 255, 0.28); }
+
+/* ── Veggie Elder ── */
+/* Two columns where there is room: his two maps, then his two lists. */
+.elder-split { display: grid; gap: 0 16px; }
+@container (min-width: 600px) { .elder-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.elder-split figure { margin: 0; }
+.elder-split figcaption { margin-bottom: 6px; text-align: center; color: var(--muted); font-size: calc(12px * var(--text-scale)); }
+.elder-table { width: 100%; }
+.elder-table a { color: var(--text); text-decoration: none; }
+@media (hover: hover) { .elder-table a:hover { text-decoration: underline; } }
+.elder-table .tbl-header { text-align: left; }
+.elder-table .num { text-align: right; }
 .fs-10 { font-size: calc(10px * var(--text-scale)); }
 .fs-15 { font-size: calc(15px * var(--text-scale)); }
 .fs-18 { font-size: calc(18px * var(--text-scale)); }

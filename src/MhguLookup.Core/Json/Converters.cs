@@ -66,6 +66,30 @@ public sealed class GatherPlaceConverter : ReadOnlyConverter<GatherPlace>
     }
 }
 
+/// <summary><c>[ticket id, item id, quantity]</c></summary>
+public sealed class ElderTradeConverter : ReadOnlyConverter<ElderTrade>
+{
+    public override ElderTrade Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var trade = new ElderTrade(Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return trade;
+    }
+}
+
+/// <summary><c>[item id, percent]</c></summary>
+public sealed class ElderGiftConverter : ReadOnlyConverter<ElderGift>
+{
+    public override ElderGift Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var gift = new ElderGift(Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return gift;
+    }
+}
+
 /// <summary><c>[x, y, width, height]</c></summary>
 public sealed class MapBoxConverter : ReadOnlyConverter<MapBox>
 {

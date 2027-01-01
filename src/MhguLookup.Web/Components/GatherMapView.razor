@@ -3,6 +3,10 @@
 <div class="gather-map">
     <img src="@Src" alt="@Alt" />
     <svg viewBox="0 0 @GatherPlace.MapSize @GatherPlace.MapSize">
+        @if (Lit is not null)
+        {
+            <path class="map-lit" d="@Lit" />
+        }
         @foreach (var l in Links)
         {
             var link = l;
@@ -22,6 +26,10 @@
         <button type="button" class="@Css(p)" title="@p.Title" style="left: @Pct(p.X); top: @Pct(p.Y)"
                 @onclick="() => OnPick.InvokeAsync(pin)">@(p.Dot ? null : p.Number)</button>
     }
+    @foreach (var m in Markers)
+    {
+        <a class="map-marker" href="@m.Href" title="@m.Title" style="left: @Pct(m.X); top: @Pct(m.Y)"><img src="@m.Icon" alt="@m.Title" /></a>
+    }
 </div>
 
 @code {
@@ -34,18 +42,27 @@
     /// <param name="Box">Its number.</param>
     public sealed record Link(int Area, string Name, string? Shape, MapBox Box);
 
+    /// <summary>Something other than a gathering point, shown by its icon.</summary>
+    /// <param name="Href">The page it opens, if any.</param>
+    public sealed record Marker(string Title, string? Icon, string? Href, double X, double Y);
+
     private const int Margin = 3;       // around a number, so it is easier to hit
 
     [Parameter, EditorRequired] public string Src { get; set; } = "";
     [Parameter, EditorRequired] public string Alt { get; set; } = "";
-    [Parameter, EditorRequired] public IReadOnlyList<Pin> Pins { get; set; } = [];
+    [Parameter] public IReadOnlyList<Pin> Pins { get; set; } = [];
 
     /// <summary>The number of the point whose pins are highlighted.</summary>
     [Parameter] public int? Picked { get; set; }
     [Parameter] public EventCallback<Pin> OnPick { get; set; }
 
-    [Parameter, EditorRequired] public IReadOnlyList<Link> Links { get; set; } = [];
+    [Parameter] public IReadOnlyList<Link> Links { get; set; } = [];
     [Parameter] public EventCallback<int> OnArea { get; set; }
+
+    [Parameter] public IReadOnlyList<Marker> Markers { get; set; } = [];
+
+    /// <summary>The outline of an area to highlight, an SVG path.</summary>
+    [Parameter] public string? Lit { get; set; }
 
     /// <summary>The class that sets a point type's colour, <c>--kind</c>.</summary>
     public static string KindCss(string kind) => "kind-" + kind.ToLowerInvariant().Replace(' ', '-');

@@ -1,0 +1,133 @@
+@page "/veggieelder"
+@page "/veggieelder/{Id}"
+@inherits DataPage
+
+<PageTitle>@(Selected is { } s ? $"Veggie Elder: {_names[s.Map]}" : "Veggie Elder") · MHGU LookUp</PageTitle>
+
+<ListPage Entries="_entries" Base="veggieelder" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
+          Placeholder="Search locales or items…" EmptyText="@(Error ?? "Select a locale from the list.")">
+    @if (Selected is { } m)
+    {
+        var id = m.Map.ToString();
+        var name = _names[m.Map];
+        var path = $"veggieelder/{id}";
+        var places = m.Places;
+        var spot = places.FirstOrDefault(p => p.Night == _night) ?? places[0];
+        var area = _areas[m.Map].First(a => a.Area == spot.Area);
+        <div @key="id" style="max-width: 900px">
+            <DetailHeader Title="@name" Sub="@area.Title">
+                <BookmarkButton Bookmark="new Bookmark(Type, id, name, path)" />
+            </DetailHeader>
+
+            @if (places.Count > 1)
+            {
+                <div style="display: flex; gap: 4px; margin-bottom: 10px">
+                    @foreach (var p in places)
+                    {
+                        var night = p.Night;
+                        <button class="@(p == spot ? "chip active" : "chip") fs-12" @onclick="() => _night = night">@p.Time</button>
+                    }
+                </div>
+            }
+
+            <div class="gather-view">
+                <div class="elder-split">
+                    <figure>
+                        <figcaption>Full Map</figcaption>
+                        <GatherMapView Src="@($"maps/m{m.Map:00}.png")" Alt="@name" Lit="@area.Shape"
+                                       Markers="Marker(spot.At.WholeX, spot.At.WholeY)" />
+                    </figure>
+                    <figure>
+                        <figcaption>@area.Title</figcaption>
+                        <GatherMapView Src="@($"maps/m{m.Map:00}a{area.Area:00}.png")" Alt="@area.Title"
+                                       Markers="Marker(spot.At.AreaX, spot.At.AreaY)" />
+                    </figure>
+                </div>
+
+                <div class="elder-split">
+                    <Section Title="Trades">
+                        @TradeTable(ElderTrades.Rows(m.Trades, _items))
+                    </Section>
+                    <Section Title="Without a Ticket">
+                        <table class="tbl elder-table">
+                            <thead>
+                                <tr><th class="tbl-header">Item</th><th class="tbl-header num">Chance</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var g in m.Gifts)
+                                {
+                                    <tr @key="g.Item" class="tbl-row">
+                                        <td class="tbl-cell">@ItemLink(g.Item, _items[g.Item])</td>
+                                        <td class="tbl-cell num">@(g.Percent)%</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </Section>
+                </div>
+            </div>
+
+            <Section Title="Trades in Every Locale">
+                @TradeTable(_everywhere)
+            </Section>
+
+            <Section Title="Notes">
+                <NotesBox Target="@(new NoteTarget(Type, id, name, "Veggie Elder", path))" />
+            </Section>
+        </div>
+    }
+</ListPage>
+
+@code {
+    private const string Type = "veggieelder";
+
+    [Parameter] public string? Id { get; set; }
+
+    private IReadOnlyList<ElderLocale> _maps = [];
+    private IReadOnlyList<ListEntry> _entries = [];
+    private IReadOnlyList<TicketRow> _everywhere = [];
+    private Dictionary<int, string> _names = [];                        // by locale
+    private Dictionary<int, IReadOnlyList<MapArea>> _areas = [];        // by locale
+    private Dictionary<int, string> _items = [];
+    private bool _night;
+
+    private ElderLocale? Selected => _maps.FirstOrDefault(m => m.Map.ToString() == Id);
+
+    protected override Task OnInitializedAsync() => LoadAsync(async () =>
+    {
+        var (elder, areas, items) = (Data.VeggieElder(), Data.MapAreas(), Data.Items());
+        _names = (await Data.Gathering()).ToDictionary(m => m.Map, m => m.Name);
+        _areas = (await areas).ToDictionary(m => m.Map, m => m.Areas);
+        _items = (await items).ToDictionary(i => i.Id, i => i.Name);
+        var all = await elder;
+        _everywhere = ElderTrades.Rows(all.Trades, _items);
+        _entries = all.Maps.Select(m => new ListEntry(
+            Key: m.Map.ToString(),
+            Label: _names[m.Map],
+            // search a locale by what he takes and gives there
+            Search: string.Join(' ', m.Trades.Concat(all.Trades).SelectMany(t => new[] { t.Ticket, t.Item })
+                .Concat(m.Gifts.Select(g => g.Item)).Distinct().Select(i => _items[i])))).ToList();
+        _maps = all.Maps;
+    });
+
+    private IReadOnlyList<GatherMapView.Marker> Marker(double? x, double? y) =>
+        x is { } px && y is { } py ? [new("Veggie Elder", Icons.VeggieElder, null, px, py)] : [];
+
+    private RenderFragment ItemLink(int id, string name) => @<a href="items/@id"><ItemName Name="@name" Id="id" /></a>;
+
+    private RenderFragment TradeTable(IReadOnlyList<TicketRow> rows) =>
+        @<table class="tbl elder-table">
+            <thead>
+                <tr><th class="tbl-header">Ticket</th><th class="tbl-header">Item</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr @key="r.Ticket" class="tbl-row">
+                        <td class="tbl-cell">@ItemLink(r.Ticket, r.Name)</td>
+                        <td class="tbl-cell">@ItemLink(r.Item, _items[r.Item])</td>
+                    </tr>
+                }
+            </tbody>
+        </table>;
+}

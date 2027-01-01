@@ -385,6 +385,33 @@ public class AllDataTests
     }
 
     [Fact]
+    public void The_Veggie_Elder_is_on_the_maps_with_his_trades()
+    {
+        var elder = DataFiles.Load("veggie-elder.json", Ctx.VeggieElder);
+        var items = DataFiles.Load("items.json", Ctx.ListItem).ToDictionary(i => i.Id, i => i.Name);
+        var areas = DataFiles.Load("map-areas.json", Ctx.ListLocaleAreas).ToDictionary(l => l.Map, l => l.Areas);
+        Assert.Equal(15, elder.Maps.Count);
+        Assert.All(elder.Trades.Concat(elder.Maps.SelectMany(m => m.Trades)), t => Assert.Equal(1, t.Qty));     // so the tab shows none
+        Assert.All(elder.Maps, m =>
+        {
+            Assert.Equal(6, m.Trades.Count);
+            Assert.Equal(100, m.Gifts.Sum(g => g.Percent));
+            Assert.All(m.Gifts, g => Assert.Contains(g.Item, items.Keys));
+            Assert.All(m.Spots, s => Assert.NotNull(areas[m.Map].Single(a => a.Area == s.Area).Shape));
+            Assert.All(m.Spots, s => Assert.NotNull(s.At.WholeX));
+        });
+        // V. Hills and A. Ridge: somewhere else at night
+        Assert.Equal([2, 3], elder.Maps.Where(m => m.Places.Count > 1).Select(m => m.Map));
+
+        var rows = ElderTrades.Rows(elder.Trades, items);
+        Assert.Equal("Psychoserum", items[rows.Single(r => r.Name == "Redhelm Hunter I-XV").Item]);
+        Assert.Equal("Voucher", items[rows.Single(r => r.Name == "Pub Ticket").Item]);
+        Assert.Single(rows, r => r.Name == "Commendation");             // not one series with Commendation XX
+        Assert.Single(rows, r => r.Name == "Commendation XX");
+        Assert.Equal(7 + 12, rows.Count(r => r.Name.Contains('-') && r.Name.Contains(" I-")));     // Hyper Hunter and the 18 Deviants
+    }
+
+    [Fact]
     public void Combinations_say_how_many_they_make()
     {
         var combos = DataFiles.Load("combos.json", Ctx.ListCombo);
