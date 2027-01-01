@@ -11,13 +11,23 @@
     </div>
     @if (Sub is not null)
     {
-        <p class="detail-header-sub">@Sub</p>
+        <p class="detail-header-sub">
+            @if (Rarity is { } rarity)
+            {
+                <span style="color: @GameColors.RarityColor(rarity)">Rarity @rarity</span>
+                @(" · ")
+            }
+            @Sub
+        </p>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public string? Sub { get; set; }
+    /// <summary>Shown before <see cref="Sub"/>, in the rarity's colour.</summary>
+    [Parameter] public int? Rarity { get; set; }
+
     [Parameter] public string? Icon { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

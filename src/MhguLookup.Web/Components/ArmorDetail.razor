@@ -8,8 +8,8 @@
     var path = $"armor/{id}";
 }
 <div style="max-width: 900px">
-    <DetailHeader Title="@s.Name"
-                  Sub="@($"Rarity {s.Rarity} · {(s.Class == "Both" ? "Blademaster and Gunner" : s.Class)}{(s.Gender != "Both" ? $" · {s.Gender} only" : "")}")">
+    <DetailHeader Title="@s.Name" Rarity="s.Rarity"
+                  Sub="@($"{(s.Class == "Both" ? "Blademaster and Gunner" : s.Class)}{(s.Gender != "Both" ? $" · {s.Gender} only" : "")}")">
         <BookmarkButton Bookmark="new Bookmark(Type, id, s.Name, path)" />
     </DetailHeader>
 

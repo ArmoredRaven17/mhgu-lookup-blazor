@@ -96,18 +96,20 @@
         BuildEntries();
     }
 
-    // In the game's order: by rarity, then the event sets.
+    // By rarity, then the event sets, each in the game's order (which puts a few sets after rarer ones).
     private void BuildEntries()
     {
         var wearable = _sets.Where(s => ArmorSets.Fits(s, _class, _gender)).ToList();
         _rarities = wearable.Select(s => s.Rarity).Distinct().Order().ToList();
         _entries = wearable
             .Where(s => _rarity == 0 || s.Rarity == _rarity)
+            .OrderBy(s => s.Event).ThenBy(s => s.Event ? 0 : s.Rarity)
             .Select(s => new ListEntry(
                 Key: s.Id.ToString(),
                 Label: s.Name,
                 Group: s.Event ? "Event" : $"Rarity {s.Rarity}",
                 GroupColor: s.Event ? null : GameColors.RarityColor(s.Rarity),
+                Colors: GameColors.RarityColor(s.Rarity) is { } color ? [color] : null,
                 Search: string.Join(' ', s.Pieces.Select(p => p.Name + " " + string.Join(' ', p.Skills.Select(k => k.Name)))
                     .Concat(_activated[s.Id].Select(a => a.Name)))))
             .ToList();
