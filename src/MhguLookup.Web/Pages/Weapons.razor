@@ -3,20 +3,44 @@
 @page "/weapons/{Cls}/{Row}"
 @inherits DataPage
 @inject NavigationManager Navigation
+@inject MadeWeapons Made
 
 @*  Route: weapons/<class id>/<row>, e.g. weapons/w10/65. *@
 
 <PageTitle>@(Selected?.Name ?? _class?.Name ?? "Weapons") · MHGU LookUp</PageTitle>
 
-<ListPage Entries="_entries" Base="@ListBase" Selected="@Row" Loading="Loading || _class is null && Error is null"
+<ListPage @ref="_list" Entries="_entries" Base="@ListBase" Selected="@Row" Loading="Loading || _class is null && Error is null"
           HasDetail="Selected is not null" Placeholder="Search weapons…"
-          EmptyText="@(Error ?? "Select a weapon from the list. The list follows the upgrade tree.")"
-          Filter="ClassFilter" Tools="Tools">
-    @if (Selected is { } w && _class is { } cls && _index is { } index)
-    {
-        <WeaponDetail @key="@($"{cls.Id}/{w.Row}")" Class="cls" Weapon="w" ByRow="_byRow" Sharpness="index.Sharpness" />
-    }
+          EmptyText="@(Error ?? "Select a weapon from the tree.")" NoneText="No weapons match."
+          Filter="ClassFilter" PanelWidth="460" Compact>
+    <Tools>
+        @if (ClassId is { } id)
+        {
+            <WeaponInfoButtons ClassId="@id" />
+            <button class="chip fs-12" @onclick="() => _list?.ExpandAll()">Expand All</button>
+            <button class="chip fs-12" @onclick="() => _list?.CollapseAll()">Collapse All</button>
+            <button class="@(_active.IsActive ? "chip active" : "chip") fs-12" disabled="@(_options is null)" @onclick="() => _filtering = true">Filter…</button>
+        }
+    </Tools>
+    <RowEnd>
+        @{
+            var made = $"{ClassId}/{context.Key}";
+        }
+        <input type="checkbox" title="Made / Upgraded" aria-label="@($"Made / Upgraded: {context.Label}")"
+               checked="@Made.IsMade(made)" @onclick:stopPropagation @onchange="() => Made.Toggle(made)" />
+    </RowEnd>
+    <ChildContent>
+        @if (Selected is { } w && _class is { } cls && _index is { } index)
+        {
+            <WeaponDetail @key="@($"{cls.Id}/{w.Row}")" Class="cls" Weapon="w" ByRow="_byRow" Sharpness="index.Sharpness" />
+        }
+    </ChildContent>
 </ListPage>
+
+@if (_filtering && _options is { } options)
+{
+    <WeaponFilterDialog ClassName="@_class!.Name" Options="options" Filter="_filter" OnApply="ApplyFilter" OnClose="() => _filtering = false" />
+}
 
 @code {
     [Parameter] public string? Cls { get; set; }
@@ -27,6 +51,11 @@
     private WeaponClass? _class;
     private Dictionary<int, Weapon> _byRow = [];
     private IReadOnlyList<ListEntry> _entries = [];
+    private ListPage? _list;
+    private bool _filtering;                  // the filter dialog is open
+    private WeaponFilter _filter = new();     // as set, and kept from class to class
+    private WeaponFilter _active = new();     // what of it applies to this class
+    private WeaponFilterOptions? _options;
 
     private string? ClassId => Cls ?? _index?.Classes.FirstOrDefault()?.Id;
 
@@ -45,18 +74,12 @@
         try
         {
             var cls = await Data.WeaponClass(id);
+            var ammo = cls.Weapons[0].Levels[0].Gun is null ? [] : (await Data.WeaponInfo()).Ammo.Select(a => a.Name).ToList();
             if (id != ClassId) return;   // the route moved on while it loaded
             _class = cls;
             _byRow = cls.Weapons.ToDictionary(w => w.Row);
-            // In upgrade-tree order, each weapon under the one it upgrades from.
-            _entries = cls.Weapons.Select(w => new ListEntry(
-                Key: w.Row.ToString(),
-                Label: w.Name,
-                Sub: $"Rarity {w.Rarity}",
-                Indent: w.Depth,
-                Tree: true,
-                Search: string.Join(' ', w.Forms.Select(f => f.Name)),
-                Icon: Icons.Weapon(cls.Id, w.Rarity))).ToList();
+            _options = WeaponFilterOptions.For(cls, ammo);
+            ListWeapons(cls, _options);
         }
         catch (HttpRequestException ex)
         {
@@ -65,12 +88,31 @@
         }
     }
 
+    // In upgrade-tree order, each weapon under the one it upgrades from. A filter lists its matches without the tree.
+    private void ListWeapons(WeaponClass cls, WeaponFilterOptions options)
+    {
+        _active = _filter.For(options);
+        var tree = !_active.IsActive;
+        _entries = cls.Weapons.Where(w => tree || _active.Matches(w, options, _index!.Sharpness)).Select(w => new ListEntry(
+            Key: w.Row.ToString(),
+            Label: w.Name,
+            Indent: tree ? w.Depth : 0,
+            Tree: tree,
+            Search: string.Join(' ', w.Forms.Select(f => f.Name)),
+            Icon: Icons.Weapon(cls.Id, w.Rarity),
+            Colors: GameColors.WeaponName(w))).ToList();
+    }
+
+    private void ApplyFilter(WeaponFilter filter)
+    {
+        _filter = filter;
+        _filtering = false;
+        if (_class is { } cls && _options is { } options) ListWeapons(cls, options);
+    }
+
     private void ChooseClass(string id) => Navigation.NavigateTo($"weapons/{id}");
 
     private string ListBase => $"weapons/{ClassId}";
 
     private ListPage.ListFilter ClassFilter => new(ClassId ?? "", _classOptions, EventCallback.Factory.Create<string>(this, ChooseClass));
-
-    // Each class's info sheets, as in the MHFU LookUp.
-    private RenderFragment? Tools => ClassId is { } id ? @<WeaponInfoButtons ClassId="@id" /> : null;
 }

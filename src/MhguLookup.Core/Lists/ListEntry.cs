@@ -14,6 +14,7 @@ namespace MhguLookup.Core.Lists;
 /// <param name="GroupColor">The colour of this entry's group heading (default: the accent colour).</param>
 /// <param name="Part">A second heading inside the group; the entries of a part come together, after the group's own.</param>
 /// <param name="Marks">Small icons after the label.</param>
+/// <param name="Colors">The label's colour; with two, it runs from the first to the second.</param>
 public sealed record ListEntry(
     string Key,
     string Label,
@@ -25,7 +26,8 @@ public sealed record ListEntry(
     string? Icon = null,
     string? GroupColor = null,
     string? Part = null,
-    IReadOnlyList<ListMark>? Marks = null);
+    IReadOnlyList<ListMark>? Marks = null,
+    IReadOnlyList<string>? Colors = null);
 
 /// <param name="Title">What the mark says about the entry, shown on hover.</param>
 public sealed record ListMark(string Icon, string Title);

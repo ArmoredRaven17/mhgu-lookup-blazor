@@ -10,7 +10,7 @@
 else
 {
     <div class="list-panel-wrap">
-        <div class="list-panel" @ref="_panel" style="width: @(PanelWidth)px; min-width: @(PanelWidth)px">
+        <div class="list-panel" @ref="_panel" style="width: @PanelWidth; min-width: @PanelWidth">
             @ChildContent
         </div>
         <div class="panel-handle" title="Drag to resize — click to hide list"
@@ -29,7 +29,8 @@ else
     private ElementReference _panel;
     private DotNetObjectReference<CollapsiblePanel>? _self;
 
-    private int PanelWidth => Settings.ListWidth(Width) ?? NaturalWidth;
+    // A wide list takes no more than most of a narrow screen, until the user drags it.
+    private string PanelWidth => Settings.ListWidth(Width) is { } dragged ? $"{dragged}px" : $"min({NaturalWidth}px, max(250px, 60vw))";
 
     private int NaturalWidth
     {

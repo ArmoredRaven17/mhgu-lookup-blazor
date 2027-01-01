@@ -40,5 +40,6 @@ namespace MhguLookup.Core;
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(List<Bookmark>))]
 [JsonSerializable(typeof(List<NoteRecord>))]
+[JsonSerializable(typeof(HashSet<string>))]
 [JsonSerializable(typeof(Dictionary<string, int>))]
 public sealed partial class LookupJsonContext : JsonSerializerContext;

@@ -66,3 +66,22 @@ public sealed class Notes(LocalStore store)
         Changed?.Invoke();
     }
 }
+
+/// <summary>The weapons the user has ticked as made in the weapon tree, kept in localStorage by route: "w00/78".</summary>
+public sealed class MadeWeapons(LocalStore store)
+{
+    private const string Key = "made-weapons";
+
+    private HashSet<string>? _made;      // the list asks for every weapon it draws
+
+    public bool IsMade(string id) => (_made ??= Read()).Contains(id);
+
+    public void Toggle(string id)
+    {
+        _made = Read();                  // another tab may have changed it
+        if (!_made.Remove(id)) _made.Add(id);
+        store.SetJson(Key, _made, LookupJsonContext.Default.HashSetString);
+    }
+
+    private HashSet<string> Read() => store.GetJson(Key, LookupJsonContext.Default.HashSetString, []);
+}

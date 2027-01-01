@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using MhguLookup.Core.Models;
 
 namespace MhguLookup.Core.Theme;
 
@@ -17,6 +18,20 @@ public static partial class GameColors
     };
 
     public static string? ElementColor(string? element) => element is not null && Element.TryGetValue(element, out var c) ? c : null;
+
+    private const string DefenseBonus = "#E87820";
+
+    /// <summary>
+    /// The colours of a weapon's name in the tree, as in the MHFU LookUp: its element's, or both of a weapon with two, or
+    /// orange for a defense bonus without an element. Bowguns have none.
+    /// </summary>
+    public static IReadOnlyList<string> WeaponName(Weapon w)
+    {
+        var elements = new[] { ElementColor(w.Element), ElementColor(w.Element2) }.OfType<string>().ToList();
+        if (elements.Count > 0) return elements;
+        var top = w.Levels[^1];
+        return top.Defense > 0 && top.Gun is null ? [DefenseBonus] : [];
+    }
 
     [GeneratedRegex(@"^(\w+) Lv(\d)")]
     private static partial Regex ShotPattern();

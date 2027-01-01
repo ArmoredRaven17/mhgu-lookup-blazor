@@ -14,6 +14,7 @@ builder.Services.AddSingleton<LocalStore>();
 builder.Services.AddSingleton<UiSettings>();
 builder.Services.AddSingleton<Bookmarks>();
 builder.Services.AddSingleton<Notes>();
+builder.Services.AddSingleton<MadeWeapons>();
 
 var host = builder.Build();
 var settings = host.Services.GetRequiredService<UiSettings>();

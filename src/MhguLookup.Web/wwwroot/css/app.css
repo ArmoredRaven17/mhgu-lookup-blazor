@@ -171,6 +171,16 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .list-item-row { display: flex; align-items: center; gap: 6px; }
 .list-marks { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
 .list-item-sub { display: block; color: var(--muted); font-size: calc(11px * var(--text-scale)); }
+/* The weapon tree: small rows that keep their names whole. */
+.compact { padding: 4px 0; }
+.compact .list-item {
+  display: flex; align-items: center; gap: 8px; width: max-content; min-width: 100%; padding: 3px 8px;
+  white-space: nowrap; font-size: calc(12px * var(--text-scale));
+}
+.compact .list-item button { background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.compact .list-item-row { gap: 4px; }
+.compact .tree-guides { margin: -3px 0; }
+input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }
 .list-empty { color: var(--muted); padding: 12px; font-size: calc(13px * var(--text-scale)); }
 
 /* Tree branch lines (│ ├ └), drawn as lines so they join across rows of any height. */
@@ -249,6 +259,16 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
   background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
   color: var(--text); padding: 6px 14px; cursor: pointer; font-size: calc(13px * var(--text-scale));
 }
+
+/* ── Weapon filter dialog ── */
+.weapon-filter { display: flex; flex-direction: column; gap: 14px; font-size: calc(13px * var(--text-scale)); }
+.weapon-filter h3 { margin: 0 0 5px; font-weight: 600; font-size: inherit; }
+.weapon-filter .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.weapon-filter label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.weapon-filter label.text-muted { gap: 8px; cursor: default; }
+.weapon-filter .panel-input { width: auto; background: var(--bg); }
+.weapon-filter .panel-input:disabled { opacity: 0.5; }
+.weapon-filter-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
 /* ── Other MHGU Apps dialog ── */
 .modal-backdrop {

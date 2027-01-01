@@ -8,6 +8,104 @@ public class AllDataTests
 {
     private static LookupJsonContext Ctx => LookupJsonContext.Default;
 
+    private static (WeaponClass Class, WeaponFilterOptions Options) Filterable(string id)
+    {
+        var cls = DataFiles.Load($"weapons/{id}.json", Ctx.WeaponClass);
+        return (cls, WeaponFilterOptions.For(cls, DataFiles.Load("weapon-info.json", Ctx.WeaponInfo).Ammo.Select(a => a.Name).ToList()));
+    }
+
+    private static List<Weapon> Filtered(string id, Action<WeaponFilter> set)
+    {
+        var (cls, options) = Filterable(id);
+        var filter = new WeaponFilter();
+        set(filter);
+        var sharpness = DataFiles.Load("weapons.json", Ctx.WeaponIndex).Sharpness;
+        var active = filter.For(options);
+        return cls.Weapons.Where(w => active.Matches(w, options, sharpness)).ToList();
+    }
+
+    [Fact]
+    public void Weapon_filter_offers_everything_the_weapons_have()
+    {
+        foreach (var file in DataFiles.WeaponClassFiles())
+        {
+            var (cls, o) = Filterable(Path.GetFileNameWithoutExtension(file));
+            Assert.Equal(cls.Id is "w04" or "w06", o.Elements.Count == 0);
+            Assert.Equal(cls.Id is not ("w04" or "w06" or "w10"), o.Sharpness);
+            Assert.Equal(cls.Id == "w12", o.FirstNotes.Count > 0);
+            Assert.Equal(cls.Id == "w09", o.Shelling.Count > 0);
+            Assert.Equal(cls.Id == "w10", o.Shots.Count > 0);
+            foreach (var gun in cls.Weapons.SelectMany(w => w.Levels).Select(l => l.Gun).OfType<GunStats>())
+            {
+                Assert.All(gun.Ammo, a => Assert.Contains(o.Ammo, g => !g.Internal && g.Names.Contains(WeaponFilterOptions.WithoutLevel(a.Name))));
+                Assert.All(gun.Internal, a => Assert.Contains(o.Ammo, g => g.Internal && g.Names.Contains(WeaponFilterOptions.WithoutLevel(a.Ammo))));
+            }
+        }
+        Assert.Equal(["White", "Purple"], Filterable("w12").Options.FirstNotes);
+        Assert.Equal(["Blue", "Sky Blue", "Yellow", "Red", "Green", "Orange"], Filterable("w12").Options.OtherNotes);
+        Assert.Equal(["Rapid", "Pierce", "Spread", "Heavy"], Filterable("w10").Options.Shots);
+        Assert.Equal(8, Filterable("w10").Options.Coatings.Count);
+    }
+
+    [Fact]
+    public void Weapon_filter_judges_a_weapon_by_its_top_level()
+    {
+        Assert.Equal(136, Filtered("w00", _ => { }).Count);
+        Assert.Equal(59, Filtered("w00", f => f.Elements.Add("Raw")).Count);
+        Assert.Equal(59 + 9, Filtered("w00", f => f.Elements.UnionWith(["Raw", "Fire"])).Count);
+        Assert.Equal(19, Filtered("w00", f => f.DefenseBonus = true).Count);
+        Assert.Equal(20, Filtered("w00", f => f.MinSlots = 3).Count);
+        Assert.All(Filtered("w00", f => { f.MinAttack = 350; f.Affinity = AffinityFilter.Negative; }), w => Assert.True(w.Levels[^1] is { Raw: >= 350, Aff: < 0 }));
+        Assert.Contains(Filtered("w00", f => f.Name = "aged great"), w => w.Name == "Worn Great Sword");      // its last form's name
+        Assert.Equal(11 + 8 + 7, Filtered("w09", f => f.MinShellLevel = 5).Count);
+        Assert.Equal(7, Filtered("w09", f => { f.Shelling = "Wide"; f.MinShellLevel = 5; }).Count);
+        Assert.Equal(14, Filtered("w12", f => f.Notes[0] = "White").Count);
+        Assert.Equal(16, Filtered("w10", f => f.Coatings.Add("Blast Coating")).Count);
+
+        // A gauge that reaches a colour reaches those below it.
+        var reaching = Enumerable.Range(2, 5).Select(c => Filtered("w00", f => f.MinSharpness = c).Count).ToList();
+        Assert.Equal(reaching.OrderDescending(), reaching);
+        Assert.True(reaching[^1] is > 0 and < 136);
+    }
+
+    [Fact]
+    public void Weapon_filter_matches_bow_shots_and_gun_ammo()
+    {
+        Assert.All(Filtered("w10", f => { f.Shots["Heavy"] = 4; f.Shots["Rapid"] = 2; }), w =>
+        {
+            var shots = w.Levels[^1].Bow!.Shots;
+            Assert.Contains(shots, s => s is "Heavy Lv4" or "Heavy Lv5");
+            Assert.Contains(shots, s => s.StartsWith("Rapid") && s != "Rapid Lv1");
+        });
+        var third = Filtered("w10", f => { f.Shots["Heavy"] = 5; f.Shots["Pierce"] = 5; f.ChargeLevel = 3; });
+        Assert.NotEmpty(third);
+        Assert.All(third, w => Assert.True(w.Levels[^1].Bow!.Shots[2] is "Heavy Lv5" or "Pierce Lv5"));
+
+        // Any of a group, and every group: loaded ammo and internal ammo are separate.
+        var guns = Filtered("w06", f => f.Ammo.UnionWith([("Element Ammo", "Flaming S"), ("Element Ammo", "Water S"), ("Internal Ammo", "Slicing S")]));
+        Assert.NotEmpty(guns);
+        Assert.All(guns, w =>
+        {
+            Assert.Contains(w.Levels[^1].Gun!.Ammo, a => a.Name.StartsWith("Flaming S") || a.Name.StartsWith("Water S"));
+            Assert.Contains(w.Levels[^1].Gun!.Internal, a => a.Ammo.StartsWith("Slicing S"));
+        });
+    }
+
+    [Fact]
+    public void Weapon_filter_drops_what_another_class_was_filtered_by()
+    {
+        var filter = new WeaponFilter { Shelling = "Wide", MinSharpness = 6 };
+        filter.Coatings.Add("Power Coating");
+        filter.Notes[0] = "White";
+        filter.Shots["Rapid"] = 3;
+        filter.Ammo.Add(("Raw Ammo", "Normal S"));
+        Assert.True(filter.IsActive);
+        Assert.Equal(6, filter.For(Filterable("w00").Options).MinSharpness);
+        filter.MinSharpness = 0;
+        Assert.False(filter.For(Filterable("w00").Options).IsActive);
+        Assert.True(filter.IsActive);      // still set for the next class
+    }
+
     [Fact]
     public void Weapons_every_class_reads_and_its_tree_links_resolve()
     {

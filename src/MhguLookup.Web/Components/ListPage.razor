@@ -17,10 +17,6 @@
                 </select>
             </div>
         }
-        @if (Tools is not null)
-        {
-            <div class="panel-bar tools">@Tools</div>
-        }
         <div class="panel-bar">
             <input type="search" class="panel-input" placeholder="@Placeholder" aria-label="@Placeholder"
                    @bind="_search" @bind:event="oninput" />
@@ -28,17 +24,21 @@
             {
                 <select @ref="_jump" class="panel-input jump" aria-label="@JumpTo" @onchange="Jump">
                     <option value="" selected disabled>@JumpTo</option>
-                    @foreach (var group in ListView.Filter(Entries, _search, _collapsed).Select(e => e.Group).OfType<string>().Distinct())
+                    @foreach (var group in ListView.Filter(Entries, _search, Collapsed).Select(e => e.Group).OfType<string>().Distinct())
                     {
                         <option @key="group" value="@GroupId(group)">@group</option>
                     }
                 </select>
             }
         </div>
+        @if (Tools is not null)
+        {
+            <div class="panel-bar tools">@Tools</div>
+        }
 
-        <div class="list-scroll">
+        <div class="@(Compact ? "list-scroll compact" : "list-scroll")">
             @{
-                var shown = ListView.Filter(Entries, _search, _collapsed);
+                var shown = ListView.Filter(Entries, _search, Collapsed);
                 var searching = !string.IsNullOrWhiteSpace(_search);
             }
             @foreach (var row in ListView.Rows(shown))
@@ -50,46 +50,21 @@
                          style="@(row.IsPart || entry.GroupColor is null ? null : $"color: {entry.GroupColor}")">@row.Heading</div>
                     continue;
                 }
-                <button @key="entry.Key" id="@(JumpTo is null ? null : $"entry-{entry.Key}")" class="@(entry.Key == Selected ? "list-item active" : "list-item")"
-                        style="padding-left: @(IndentPx(entry, searching))px"
-                        @onclick="() => Open(entry)">
-                    <span class="list-item-row">
-                        @if (entry.Tree && !searching)
-                        {
-                            <span class="tree-guides">
-                                @foreach (var g in _lines.For(entry.Key))
-                                {
-                                    <span class="guide g@((int)g)"></span>
-                                }
-                                @if (_lines.HasChildren.Contains(entry.Key))
-                                {
-                                    var isCollapsed = _collapsed.Contains(entry.Key);
-                                    <span class="tree-toggle" title="@(isCollapsed ? "Expand" : "Collapse")"
-                                          @onclick="() => ToggleBranch(entry.Key)" @onclick:stopPropagation>@(isCollapsed ? "▸" : "▾")</span>
-                                }
-                                else
-                                {
-                                    <span style="width: 14px"></span>
-                                }
-                            </span>
-                        }
-                        @if (entry.Icon is not null)
-                        {
-                            <img src="@entry.Icon" alt="" loading="lazy" style="width: calc(22px * var(--text-scale)); height: calc(22px * var(--text-scale)); image-rendering: pixelated; flex-shrink: 0" />
-                        }
-                        <span>
-                            @entry.Label
-                            @if (entry.Sub is not null)
-                            {
-                                <span class="list-item-sub">@entry.Sub</span>
-                            }
-                        </span>
-                        @if (entry.Marks is { Count: > 0 } marks)
-                        {
-                            <span class="list-marks"><Marks Items="marks" /></span>
-                        }
-                    </span>
-                </button>
+                var id = JumpTo is null ? null : $"entry-{entry.Key}";
+                var css = entry.Key == Selected ? "list-item active" : "list-item";
+                var indent = $"padding-left: {IndentPx(entry, searching)}px";
+                if (RowEnd is null)
+                {
+                    <button @key="entry.Key" id="@id" class="@css" style="@indent" @onclick="() => Open(entry)">@Row(entry, searching)</button>
+                }
+                else
+                {
+                    @* The button's clicks reach the row, so the row opens wherever it is clicked but on what follows the label. *@
+                    <div @key="entry.Key" id="@id" class="@css" style="@indent" @onclick="() => Open(entry)">
+                        <button>@Row(entry, searching)</button>
+                        @RowEnd(entry)
+                    </div>
+                }
             }
             @if (Loading)
             {
@@ -97,7 +72,7 @@
             }
             else if (shown.Count == 0)
             {
-                <p class="list-empty">Nothing found.</p>
+                <p class="list-empty">@NoneText</p>
             }
         </div>
     </CollapsiblePanel>
@@ -133,8 +108,16 @@
     /// <summary>The label of a drop-down under the search box that scrolls the list to a group's heading, for a long list.</summary>
     [Parameter] public string? JumpTo { get; set; }
 
-    /// <summary>Buttons under the filter (a weapon class's info sheets).</summary>
+    /// <summary>Buttons under the search box.</summary>
     [Parameter] public RenderFragment? Tools { get; set; }
+
+    /// <summary>Small one-line rows that are not cut short: the list scrolls sideways instead.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    /// <summary>What follows an entry's label without being part of its button.</summary>
+    [Parameter] public RenderFragment<ListEntry>? RowEnd { get; set; }
+
+    [Parameter] public string NoneText { get; set; } = "Nothing found.";
 
     /// <summary>The selected entry's detail, shown while <see cref="HasDetail"/> is true.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -146,7 +129,7 @@
     [Parameter] public bool HasDetail { get; set; }
 
     private string _search = "";
-    private readonly HashSet<string> _collapsed = [];
+    private readonly Dictionary<string, HashSet<string>> _collapsed = [];   // by Base: each weapon class numbers its weapons from 0
     private ElementReference _jump;
     private string? _shownFor;       // the selected entry the list was last scrolled to
     private IReadOnlyList<ListEntry>? _linesFor;
@@ -162,8 +145,21 @@
         }
     }
 
+    private HashSet<string> Collapsed => _collapsed.TryGetValue(Base, out var keys) ? keys : _collapsed[Base] = [];
+
+    public void ExpandAll() => Collapsed.Clear();
+
+    public void CollapseAll() => Collapsed.UnionWith(_lines.HasChildren);
+
+    private static string? LabelStyle(ListEntry e) => e.Colors switch
+    {
+        [var one] => $"color: {one}",
+        [var one, var two, ..] => $"background: linear-gradient(90deg, {one}, {two}); -webkit-background-clip: text; background-clip: text; color: transparent",
+        _ => null,
+    };
+
     private static int IndentPx(ListEntry e, bool searching) =>
-        e.Tree ? 6 : 12 + (e.Part is null ? 0 : 12) + (searching ? 0 : Math.Min(e.Indent, 8) * 10);
+        e.Tree && !searching ? 6 : 12 + (e.Part is null ? 0 : 12) + (searching ? 0 : Math.Min(e.Indent, 8) * 10);
 
     private void Open(ListEntry e) => Navigation.NavigateTo($"{Base}/{Uri.EscapeDataString(e.Key)}");
 
@@ -181,6 +177,44 @@
 
     private void ToggleBranch(string key)
     {
-        if (!_collapsed.Remove(key)) _collapsed.Add(key);
+        if (!Collapsed.Remove(key)) Collapsed.Add(key);
     }
+
+    private RenderFragment Row(ListEntry entry, bool searching) =>
+        @<span class="list-item-row">
+            @if (entry.Tree && !searching)
+            {
+                <span class="tree-guides">
+                    @foreach (var g in _lines.For(entry.Key))
+                    {
+                        <span class="guide g@((int)g)"></span>
+                    }
+                    @if (_lines.HasChildren.Contains(entry.Key))
+                    {
+                        var isCollapsed = Collapsed.Contains(entry.Key);
+                        <span class="tree-toggle" title="@(isCollapsed ? "Expand" : "Collapse")"
+                              @onclick="() => ToggleBranch(entry.Key)" @onclick:stopPropagation>@(isCollapsed ? "▸" : "▾")</span>
+                    }
+                    else
+                    {
+                        <span style="width: 14px"></span>
+                    }
+                </span>
+            }
+            @if (entry.Icon is not null)
+            {
+                <img src="@entry.Icon" alt="" loading="lazy" style="width: calc(@(Compact ? 16 : 22)px * var(--text-scale)); height: calc(@(Compact ? 16 : 22)px * var(--text-scale)); image-rendering: pixelated; flex-shrink: 0" />
+            }
+            <span>
+                <span style="@LabelStyle(entry)">@entry.Label</span>
+                @if (entry.Sub is not null)
+                {
+                    <span class="list-item-sub">@entry.Sub</span>
+                }
+            </span>
+            @if (entry.Marks is { Count: > 0 } marks)
+            {
+                <span class="list-marks"><Marks Items="marks" /></span>
+            }
+        </span>;
 }

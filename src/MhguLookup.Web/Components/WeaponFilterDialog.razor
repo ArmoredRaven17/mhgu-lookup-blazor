@@ -1,0 +1,199 @@
+@* The Weapons tab's filter, as in the MHFU LookUp: each section shows only for a class that has it, and nothing changes
+   until Apply. *@
+
+<Modal Title="@($"Weapon Filters — {ClassName}")" OnClose="OnClose">
+    <div class="weapon-filter">
+        <div>
+            <h3>Name</h3>
+            <input class="panel-input" placeholder="Substring match…" aria-label="Name" @bind="_f.Name" @bind:event="oninput" />
+        </div>
+        @if (Options.Elements.Count > 0)
+        {
+            <div>
+                <h3>Element  (any checked must match)</h3>
+                <div class="choices">
+                    @foreach (var e in Options.Elements)
+                    {
+                        <label @key="e"><input type="checkbox" checked="@_f.Elements.Contains(e)" @onchange="() => Toggle(_f.Elements, e)" /> @e</label>
+                    }
+                </div>
+            </div>
+        }
+        <div>
+            <h3>Stats</h3>
+            <div class="choices">
+                <label class="text-muted">Min Attack:
+                    <input type="number" class="panel-input" min="0" placeholder="0" style="width: 90px" value="@(_f.MinAttack > 0 ? _f.MinAttack : null)"
+                           @oninput="e => _f.MinAttack = Number(e)" />
+                </label>
+                <label class="text-muted">Min Slots:
+                    <select class="panel-input" @bind="_f.MinSlots">
+                        <option value="0">Any</option>
+                        <option value="1">1+</option>
+                        <option value="2">2+</option>
+                        <option value="3">3</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+        <div>
+            <h3>Affinity</h3>
+            <select class="panel-input" aria-label="Affinity" @bind="_f.Affinity">
+                <option value="@AffinityFilter.Any">Any</option>
+                <option value="@AffinityFilter.Positive">Positive only</option>
+                <option value="@AffinityFilter.Negative">Negative only</option>
+            </select>
+        </div>
+        <label><input type="checkbox" @bind="_f.DefenseBonus" /> Only weapons with a Defense bonus</label>
+        @if (Options.Sharpness)
+        {
+            <div>
+                <h3>Sharpness</h3>
+                <label class="text-muted">Reaches at least:
+                    <select class="panel-input" @bind="_f.MinSharpness">
+                        <option value="0">Any</option>
+                        @for (var i = 2; i < GameColors.SharpNames.Count; i++)
+                        {
+                            <option value="@i">@GameColors.SharpNames[i]</option>
+                        }
+                    </select>
+                </label>
+            </div>
+        }
+        @if (Options.FirstNotes.Count > 0)
+        {
+            <div>
+                <h3>Notes  (the horn must have these notes; 1st is White/Purple)</h3>
+                <div class="choices">
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        var n = i;
+                        <label @key="n" class="text-muted">@Nth[n]
+                            <select class="panel-input" value="@_f.Notes[n]" @onchange="e => _f.Notes[n] = Text(e)">
+                                <option value="">Any</option>
+                                @* the 2nd and 3rd notes of a horn differ *@
+                                @foreach (var note in n == 0 ? Options.FirstNotes : Options.OtherNotes.Where(x => x != _f.Notes[3 - n]))
+                                {
+                                    <option @key="note" value="@note">@note</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+        @if (Options.Shelling.Count > 0)
+        {
+            <div>
+                <h3>Shells  (the gunlance's shelling type / minimum level)</h3>
+                <div class="choices">
+                    <label class="text-muted">Type:
+                        <select class="panel-input" @bind="_f.Shelling">
+                            <option value="">Any</option>
+                            @foreach (var s in Options.Shelling)
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="text-muted">Level:
+                        <select class="panel-input" @bind="_f.MinShellLevel">
+                            <option value="0">Any</option>
+                            @for (var lv = 1; lv <= 5; lv++)
+                            {
+                                <option value="@lv">@lv@(lv < 5 ? "+" : "")</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+            </div>
+        }
+        @if (Options.Coatings.Count > 0)
+        {
+            <div>
+                <h3>Coatings  (any checked must be supported)</h3>
+                <div class="choices">
+                    @foreach (var c in Options.Coatings)
+                    {
+                        <label @key="c"><input type="checkbox" checked="@_f.Coatings.Contains(c)" @onchange="() => Toggle(_f.Coatings, c)" /> @c.Replace(" Coating", "")</label>
+                    }
+                </div>
+            </div>
+        }
+        @if (Options.Shots.Count > 0)
+        {
+            <div>
+                <h3>Shot Types  (checked shot must reach its level; Charge Level requires that shot at that charge slot, at its level or higher)</h3>
+                <div class="choices" style="margin-bottom: 8px">
+                    @foreach (var s in Options.Shots)
+                    {
+                        var on = _f.Shots.ContainsKey(s);
+                        <span @key="s" class="choices" style="gap: 4px">
+                            <label><input type="checkbox" checked="@on" @onchange="() => ToggleShot(s)" /> @s</label>
+                            <select class="panel-input" aria-label="@s" disabled="@(!on)" value="@_f.Shots.GetValueOrDefault(s, 1)" @onchange="e => _f.Shots[s] = Number(e)">
+                                @for (var lv = 1; lv <= 5; lv++)
+                                {
+                                    <option value="@lv">@lv</option>
+                                }
+                            </select>
+                        </span>
+                    }
+                </div>
+                <label class="text-muted">Desired Charge Level:
+                    <select class="panel-input" @bind="_f.ChargeLevel">
+                        <option value="0">Any</option>
+                        @for (var lv = 1; lv <= 4; lv++)
+                        {
+                            <option value="@lv">@lv</option>
+                        }
+                    </select>
+                </label>
+            </div>
+        }
+        @foreach (var g in Options.Ammo)
+        {
+            <div @key="g.Title">
+                <h3>@g.Title@(g == Options.Ammo[0] ? "  (any checked must be available)" : "")</h3>
+                <div class="choices">
+                    @foreach (var a in g.Names)
+                    {
+                        <label @key="a"><input type="checkbox" checked="@_f.Ammo.Contains((g.Title, a))" @onchange="() => Toggle(_f.Ammo, (g.Title, a))" /> @a[..^2]</label>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="weapon-filter-buttons">
+        <button class="button" @onclick="() => _f = new()">Clear All</button>
+        <button class="button" @onclick="OnClose">Cancel</button>
+        <button class="button" style="border-color: var(--text); font-weight: 600" @onclick="() => OnApply.InvokeAsync(_f)">Apply</button>
+    </div>
+</Modal>
+
+@code {
+    private static readonly string[] Nth = ["1st:", "2nd:", "3rd:"];
+
+    [Parameter, EditorRequired] public string ClassName { get; set; } = "";
+    [Parameter, EditorRequired] public WeaponFilterOptions Options { get; set; } = null!;
+    [Parameter, EditorRequired] public WeaponFilter Filter { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<WeaponFilter> OnApply { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    private WeaponFilter _f = new();
+
+    protected override void OnInitialized() => _f = Filter.Clone();
+
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+
+    private static int Number(ChangeEventArgs e) => int.TryParse(Text(e), CultureInfo.InvariantCulture, out var n) ? Math.Max(0, n) : 0;
+
+    private static void Toggle<T>(HashSet<T> set, T value)
+    {
+        if (!set.Remove(value)) set.Add(value);
+    }
+
+    private void ToggleShot(string shot)
+    {
+        if (!_f.Shots.Remove(shot)) _f.Shots[shot] = 1;
+    }
+}
