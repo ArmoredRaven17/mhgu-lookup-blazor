@@ -3,7 +3,7 @@
 @inherits DataPage
 @inject NavigationManager Navigation
 
-<PageTitle>@(Selected?.Name ?? "Armor") · MHGU LookUp</PageTitle>
+<PageTitle>@(Selected?.Name ?? "Armor Sets") · MHGU LookUp</PageTitle>
 
 <ListPage Entries="_entries" Base="armor" Selected="@Id" Loading="Loading" HasDetail="Selected is not null" PanelWidth="240" ListCss="plain-list"
           Placeholder="Search Armor Sets…" NoneText="No armor sets found." EmptyText="@(Error ?? "Select an armor set.")">

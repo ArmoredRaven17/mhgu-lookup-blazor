@@ -18,7 +18,7 @@ public static class Nav
         new("notes", "Notes"),
         new("monsters", "Monsters"),
         new("weapons", "Weapons"),
-        new("armor", "Armor"),
+        new("armor", "Armor Sets"),
         new("armorskills", "Armor Skills"),
         new("decorations", "Decorations"),
         new("styles", "Hunting Styles"),
@@ -42,7 +42,7 @@ public static class Nav
     [
         ("monster", "Monsters"),
         ("weapon", "Weapons"),
-        ("armor", "Armor"),
+        ("armor", "Armor Sets"),
         ("armorskill", "Armor Skills"),
         ("decoration", "Decorations"),
         ("art", "Hunter Arts"),

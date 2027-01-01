@@ -2,7 +2,7 @@ using MhguLookup.Core.Models;
 
 namespace MhguLookup.Core.Lists;
 
-/// <summary>What the Armor tab works out from the sets: skill totals, the skills they activate, and a set's other versions.</summary>
+/// <summary>What the Armor Sets tab works out from the sets: skill totals, the skills they activate, and a set's other versions.</summary>
 public static class ArmorSets
 {
     public static IReadOnlyList<string> Slots { get; } = ["Head", "Chest", "Arms", "Waist", "Legs"];
