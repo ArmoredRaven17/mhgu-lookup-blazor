@@ -103,6 +103,18 @@ public sealed class RewardRowConverter : ReadOnlyConverter<RewardRow>
     }
 }
 
+/// <summary><c>[first, repeat, first with Horn Maestro, repeat with Horn Maestro]</c>, in seconds.</summary>
+public sealed class SongTimesConverter : ReadOnlyConverter<SongTimes>
+{
+    public override SongTimes Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var times = new SongTimes(Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r));
+        Positional.End(ref r);
+        return times;
+    }
+}
+
 /// <summary><c>[ammo, total, clip]</c></summary>
 public sealed class InternalAmmoConverter : ReadOnlyConverter<InternalAmmo>
 {

@@ -96,9 +96,9 @@
                     <div>
                         <NoteIcons Notes="s.Notes" Size="16" />
                         <span class="horn-song-name">@s.Name</span>
-                        <span class="text-muted fs-12">— @s.Effect</span>
+                        <span class="text-muted fs-12">— @s.Effect@(s.Duration is { } d ? $" ({d})" : "")</span>
                     </div>
-                    <p class="text-muted fs-11">Encore: @s.Encore</p>
+                    <p class="text-muted fs-11"><SongEncore Song="s" /></p>
                 </div>
             }
         </Section>

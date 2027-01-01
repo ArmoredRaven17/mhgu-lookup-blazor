@@ -1,3 +1,4 @@
+using MhguLookup.Core.Json;
 using System.Text.Json.Serialization;
 
 namespace MhguLookup.Core.Models;
@@ -78,7 +79,29 @@ public sealed record GunStats(
 /// <summary>horn-songs.json</summary>
 public sealed record HornSongs(IReadOnlyDictionary<string, string> Colours, IReadOnlyList<HornSong> Songs);
 
-public sealed record HornSong(IReadOnlyList<string> Notes, string Name, string Effect, string Encore);
+/// <param name="Encore">The effect when the song is played again while it lasts.</param>
+/// <param name="Times">How long it lasts, for each of the effects a song has; null when it works at once.</param>
+/// <param name="Extends">It adds its time to every song effect still running, and has none of its own.</param>
+public sealed record HornSong(
+    IReadOnlyList<string> Notes, string Name, string Effect, string Encore, IReadOnlyList<SongTimes>? Times, bool Extends)
+{
+    /// <summary>"3'", or "+30"" for a song that only extends the others.</summary>
+    public string? Duration => Text(t => t.First, Extends);
+
+    /// <summary>"+1'30"": an encore adds to the time left, up to the full duration.</summary>
+    public string? EncoreDuration => Text(t => t.Repeat, true);
+
+    /// <summary>Both with the Horn Maestro skill: "4', +2'".</summary>
+    public string? MaestroDuration => Times is null ? null : $"{Text(t => t.FirstSkill, Extends)}, {Text(t => t.RepeatSkill, true)}";
+
+    // Effects that last the same are given once. Written as in the MHFU LookUp: 1'30".
+    private string? Text(Func<SongTimes, int> of, bool adds) => Times is null ? null : string.Join(" / ", Times.Select(of).Distinct().Select(s =>
+        (adds ? "+" : "") + (s >= 60 ? $"{s / 60}'" : "") + (s % 60 > 0 ? $"{s % 60}\"" : "")));
+}
+
+/// <summary>A song effect's seconds: the first play and each encore, then both with Horn Maestro.</summary>
+[JsonConverter(typeof(SongTimesConverter))]
+public sealed record SongTimes(int First, int Repeat, int FirstSkill, int RepeatSkill);
 
 /// <summary>An armor set from armor.json, which comes in the game's own listing order.</summary>
 /// <param name="Event">Listed after the last RARE 11 set: the event sets.</param>

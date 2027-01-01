@@ -1,4 +1,4 @@
-@* Hunting Horn songs: their notes, name, effect and encore effect. *@
+@* Hunting Horn songs: their notes, name, effect and encore effect, with how long each lasts. *@
 
 <table class="tbl fs-13" style="width: 100%">
     <thead>
@@ -15,8 +15,8 @@
                 <td class="tbl-cell" style="white-space: nowrap"><NoteIcons Notes="s.Notes" /></td>
                 <td class="tbl-cell" style="font-weight: 600">@s.Name</td>
                 <td class="tbl-cell">
-                    <div>@s.Effect</div>
-                    <div class="text-muted" style="font-style: italic; margin-top: 2px">Encore: @s.Encore</div>
+                    <div>@s.Effect@(s.Duration is { } d ? $" ({d})" : "")</div>
+                    <div class="text-muted" style="font-style: italic; margin-top: 2px"><SongEncore Song="s" /></div>
                 </td>
             </tr>
         }

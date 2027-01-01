@@ -349,6 +349,20 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Songs_say_how_long_they_last()
+    {
+        var songs = DataFiles.Load("horn-songs.json", Ctx.HornSongs).Songs.GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.First());
+        (string?, string?, string?) Of(string name) => (songs[name].Duration, songs[name].EncoreDuration, songs[name].MaestroDuration);
+        Assert.Equal(("3'", "+1'30\"", "4', +2'"), Of("Self-Improvement"));
+        Assert.Equal(("45\"", "+45\"", "1', +1'"), Of("Negate Knockback"));
+        Assert.Equal(("+30\"", "+30\"", "+40\", +40\""), Of("Finale"));             // extends the others
+        Assert.Equal((null, null, null), Of("Sonic Waves"));                         // works at once
+        Assert.Equal(("2'", "+1'30\"", "2'30\", +2'"), Of("Att. & Def. Boost (S)"));
+        Assert.Equal(("3'", "+3' / +2'", "3'30\" / 4', +3'30\" / +3'"), Of("Hearing (S) + Wind Res."));   // two effects
+        Assert.DoesNotContain(songs.Values, s => s.Effect.StartsWith("Test"));
+    }
+
+    [Fact]
     public void Every_guns_ammo_and_ratings_have_a_place()
     {
         foreach (var file in new[] { "weapons/w04.json", "weapons/w06.json" })

@@ -1,0 +1,6 @@
+@* What a song does when played again, then both of its durations with the Horn Maestro skill. *@
+@($"Encore: {Song.Encore}{(Song.EncoreDuration is { } d ? $" ({d})" : "")}{(Song.MaestroDuration is { } m ? $" · Horn Maestro: {m}" : "")}")
+
+@code {
+    [Parameter, EditorRequired] public HornSong Song { get; set; } = null!;
+}
