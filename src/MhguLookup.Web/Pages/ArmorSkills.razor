@@ -6,7 +6,8 @@
 <PageTitle>@(Selected is null ? "Armor Skills" : $"{Selected.Name} · Armor Skills") · MHGU LookUp</PageTitle>
 
 <ListPage Entries="_entries" Base="armorskills" Selected="@Id" Loading="_loading" HasDetail="Selected is not null"
-          Placeholder="Search skill trees or skills…" EmptyText="@(_error ?? "Select a skill tree from the list.")">
+          Placeholder="Search skill trees or skills…" EmptyText="@(_error ?? "Select a skill tree from the list.")"
+          Filter="new(_label, _labels, EventCallback.Factory.Create<string>(this, SetLabel))">
     @if (Selected is { } tree)
     {
         var path = $"armorskills/{tree.Id}";
@@ -76,6 +77,9 @@
 @code {
     private const string Explained = "https://armoredraven17.github.io/mhgu-armor-skills-explained/";
     private const string BookmarkType = "armorskill";
+    // Athena's Armor Set Search's own two filters: every tree, and the trees with no label.
+    private const string All = "All";
+    private const string Misc = "Misc";
     private const string NoteCategory = "Skill tree";
 
     [Parameter] public string? Id { get; set; }
@@ -83,6 +87,8 @@
     private SkillData _data = SkillData.Empty;
     private Dictionary<int, Skill> _skillById = [];
     private IReadOnlyList<ListEntry> _entries = [];
+    private IReadOnlyList<(string, string)> _labels = [(All, All)];
+    private string _label = All;
     private bool _loading = true;
     private string? _error;
 
@@ -102,8 +108,21 @@
         _loading = false;
 
         _skillById = _data.Skills.ToDictionary(s => s.Id);
-        // Sorted by name; the search also matches the names of the skills a tree activates.
+        _labels = new[] { All, Misc }.Concat(_data.Labels).Select(l => (l, l)).ToList();
+        BuildEntries();
+    }
+
+    private void SetLabel(string label)
+    {
+        _label = label;
+        BuildEntries();
+    }
+
+    // Sorted by name; the search also matches the names of the skills a tree activates.
+    private void BuildEntries()
+    {
         _entries = _data.Trees
+            .Where(t => _label == All || (_label == Misc ? t.Labels.Count == 0 : t.Labels.Contains(_label)))
             .OrderBy(t => t.Name, StringComparer.InvariantCulture)
             .Select(t => new ListEntry(
                 Key: t.Id.ToString(),

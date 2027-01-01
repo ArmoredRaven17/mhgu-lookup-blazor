@@ -366,6 +366,16 @@ public class AllDataTests
     }
 
     [Fact]
+    public void Skill_trees_have_Athenas_labels()
+    {
+        var data = DataFiles.Load("skills.json", Ctx.SkillData);
+        Assert.Equal(["Offensive", "Defensive", "Blademaster", "Bow/Gunner", "Farming", "Resistance"], data.Labels);
+        Assert.Equal([58, 44, 22, 35, 19, 41], data.Labels.Select(l => data.Trees.Count(t => t.Labels.Contains(l))));
+        Assert.Equal(28, data.Trees.Count(t => t.Labels.Count == 0));
+        Assert.Equal(["Defensive", "Resistance"], data.Trees.Single(t => t.Name == "Hearing").Labels);
+    }
+
+    [Fact]
     public void Armor_sets_switch_to_their_other_versions()
     {
         var sets = DataFiles.Load("armor.json", Ctx.ListArmorSet);
