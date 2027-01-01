@@ -1,4 +1,4 @@
-@* A monster: the quests it is fought in, its hit zones, parts, carves and drops by rank, and the equipment made from it.
+@* A monster, laid out as in the MHFU LookUp: one open section after another, then the equipment made from it.
    Nothing shows until every section has its data, so none appears late and moves the others. *@
 @inject LookupData Data
 @inject Icons Icons
@@ -13,140 +13,193 @@
     return;
 }
 <div style="max-width: 900px">
-    <DetailHeader Title="@m.Name" Icon="@Icons.Monster(m.Id)"
-                  Sub="@(string.Join(" · ", new[] { m.Class, m.Small ? "Small monster" : "Large monster" }.Where(s => s.Length > 0)))">
+    <DetailHeader Title="@m.Name" Icon="@Icons.Monster(m.Id)" Sub="@(m.Class.Length > 0 ? m.Class : null)">
         <BookmarkButton Bookmark="new Bookmark(Type, m.Id, m.Name, path)" />
     </DetailHeader>
 
-    <FoldGroup Name="monsters" Titles="Titles()">
-        @if (_foughtIn.Count > 0)
-        {
-            <FoldPanel Title="Quests">
-                <MonsterQuests Quests="_foughtIn" MonsterId="@m.Id" />
-            </FoldPanel>
-        }
+    @if (_foughtIn.Count > 0)
+    {
+        <Section Title="Quest Stats">
+            @if (m.Rage is { } rage)
+            {
+                <p class="text-muted fs-12" style="margin-bottom: 8px">
+                    <span style="color: var(--text); font-weight: 600">Enraged:</span> Attack ×@Format.Plain(rage.Atk) · Defense ×@Format.Plain(rage.Def)
+                </p>
+            }
+            <MonsterQuests Quests="_foughtIn" MonsterId="@m.Id" />
+        </Section>
+    }
 
-        @if (m.Hz is { } hz)
-        {
-            <FoldPanel Title="Hit Zones">
-                <div class="scroll-x">
-                    <table class="tbl">
-                        <thead>
-                            <tr>
-                                <th class="tbl-header" style="text-align: left">Zone</th>
-                                @foreach (var t in ZoneTypes)
+    @if (m.Hz is { } hz)
+    {
+        <Section Title="Hitzones">
+            <div class="scroll-x">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th class="tbl-header" style="text-align: left">Part</th>
+                            @foreach (var (_, label) in ZoneTypes)
+                            {
+                                <th class="tbl-header" style="text-align: center">@label</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var z in hz.Zones)
+                        {
+                            <tr class="tbl-row">
+                                <td class="tbl-cell" style="white-space: nowrap">@z.Name</td>
+                                @foreach (var (type, _) in ZoneTypes)
                                 {
-                                    <th class="tbl-header" style="text-align: right">@ZoneLabels.GetValueOrDefault(t, t)</th>
+                                    var v = z.Row.GetValueOrDefault(type);
+                                    <td class="tbl-cell" style="text-align: center; background: @GameColors.HitZoneBackground(v, type); color: var(--text)">@v</td>
                                 }
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var z in hz.Zones)
-                            {
-                                <tr class="tbl-row">
-                                    <td class="tbl-cell" style="white-space: nowrap">@z.Name</td>
-                                    @foreach (var t in ZoneTypes)
-                                    {
-                                        var v = z.Row.GetValueOrDefault(t);
-                                        <td class="tbl-cell" style="text-align: center; background: @GameColors.HitZoneBackground(v, t); color: var(--text)">@v</td>
-                                    }
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </FoldPanel>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Section>
 
-            @if (hz.Parts.Count > 0)
-            {
-                <FoldPanel Title="Parts">
-                    <table class="tbl">
-                        <thead>
-                            <tr>
-                                @foreach (var h in new[] { "Part", "Stagger", "Break", "Extract" })
+        @if (hz.Parts.Count > 0)
+        {
+            <Section Title="Stagger Limits">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th class="tbl-header" style="text-align: left">Part</th>
+                            <th class="tbl-header" style="text-align: right">Limit</th>
+                            <th class="tbl-header" style="text-align: right">Break</th>
+                            <th class="tbl-header" style="text-align: center">Extract</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in hz.Parts)
+                        {
+                            <tr class="tbl-row">
+                                <td class="tbl-cell" style="white-space: nowrap">@p.Name</td>
+                                <td class="tbl-cell num">@p.Stagger</td>
+                                <td class="tbl-cell num">@(p.Break?.ToString() ?? "—")</td>
+                                @if (GameColors.ExtractColors(p.Extract) is { } c)
                                 {
-                                    <th class="tbl-header" style="text-align: left">@h</th>
+                                    <td class="tbl-cell" style="text-align: center; text-transform: capitalize; font-weight: 600; background: @c.Background; color: @c.Text">@p.Extract</td>
+                                }
+                                else
+                                {
+                                    <td class="tbl-cell" style="text-align: center">@(string.IsNullOrEmpty(p.Extract) ? "—" : p.Extract)</td>
                                 }
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var p in hz.Parts)
+                        }
+                    </tbody>
+                </table>
+            </Section>
+        }
+    }
+
+    @if (m.Ailments is { Count: > 0 } ailments)
+    {
+        <Section Title="Ailment Tolerances">
+            <div class="scroll-x">
+                <table class="tbl">
+                    <thead>
+                        <tr>
+                            <th class="tbl-header" style="text-align: left">Ailment</th>
+                            @foreach (var h in new[] { "Initial", "Increase", "Max", "Duration", "Damage", "Recovery" })
                             {
-                                <tr class="tbl-row">
-                                    <td class="tbl-cell" style="white-space: nowrap">@p.Name</td>
-                                    <td class="tbl-cell">@p.Stagger</td>
-                                    <td class="tbl-cell">@(p.Break?.ToString() ?? "—")</td>
-                                    @if (GameColors.ExtractColors(p.Extract) is { } c)
-                                    {
-                                        <td class="tbl-cell" style="text-align: center; text-transform: capitalize; font-weight: 600; background: @c.Background; color: @c.Text">@p.Extract</td>
-                                    }
-                                    else
-                                    {
-                                        <td class="tbl-cell" style="text-align: center">@(string.IsNullOrEmpty(p.Extract) ? "—" : p.Extract)</td>
-                                    }
-                                </tr>
+                                <th class="tbl-header" style="text-align: right">@h</th>
                             }
-                        </tbody>
-                    </table>
-                </FoldPanel>
-            }
-        }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in ailments)
+                        {
+                            <tr class="tbl-row">
+                                <td class="tbl-cell">@a.Name</td>
+                                <td class="tbl-cell num">@a.Initial</td>
+                                <td class="tbl-cell num">@a.Increase</td>
+                                <td class="tbl-cell num">@Format.N(a.Max)</td>
+                                <td class="tbl-cell num">@(a.Duration is { } d ? Seconds(d) : "—")</td>
+                                <td class="tbl-cell num">@(a.Damage?.ToString() ?? "—")</td>
+                                <td class="tbl-cell num">@(a.Recovery is { } r ? $"{r.Amount}/{Seconds(r.Seconds)}" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Section>
+    }
 
-        @if (m.Rewards is { } rewards)
-        {
-            foreach (var rank in Ranks)
-            {
-                if (rewards.TryGetValue(rank, out var rw))
-                {
-                    <MonsterRewardsView Rank="@rank" Rewards="rw" />
-                }
-            }
-        }
+    @if (m.Traps is { Count: > 0 } traps)
+    {
+        <Section Title="Items">
+            <table class="tbl">
+                <thead>
+                    <tr>
+                        @foreach (var h in new[] { "Item", "Effect", "Notes" })
+                        {
+                            <th class="tbl-header" style="text-align: left">@h</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in traps)
+                    {
+                        <tr class="tbl-row">
+                            <td class="tbl-cell"><ItemName Name="@t.Item" /></td>
+                            <td class="tbl-cell">@(t.Seconds is { } s ? Seconds(s.Normal) : "✗")</td>
+                            <td class="tbl-cell"><span class="text-muted">@TrapNotes(t.Seconds)</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </Section>
+    }
 
-        @if (_equipment is { } equipment)
-        {
-            <FoldPanel Title="Equipment">
-                <EquipmentView Equipment="equipment" ClassNames="_classNames" />
-            </FoldPanel>
-        }
-    </FoldGroup>
+    @foreach (var drops in MonsterDrops.Sections(m.Rewards))
+    {
+        <Section @key="drops.Title" Title="@drops.Title">
+            <MonsterDropsView Parts="drops.Parts" />
+        </Section>
+    }
 
-    <FoldPanel Title="Notes">
+    @if (_equipment is { } equipment)
+    {
+        <Section Title="Equipment">
+            <EquipmentView Equipment="equipment" ClassNames="_classNames" />
+        </Section>
+    }
+
+    <Section Title="Notes">
         <NotesBox Target="@(new NoteTarget(Type, m.Id, m.Name, m.Class.Length > 0 ? m.Class : "Monster", path))" />
-    </FoldPanel>
+    </Section>
 </div>
 
 @code {
     private const string Type = "monster";
-    private static readonly string[] Ranks = ["Low Rank", "High Rank", "G Rank"];
 
-    private static readonly Dictionary<string, string> ZoneLabels = new()
-    {
-        ["cut"] = "Cut", ["impact"] = "Impact", ["shot"] = "Shot", ["fire"] = "Fire", ["water"] = "Water", ["ice"] = "Ice",
-        ["thunder"] = "Thunder", ["dragon"] = "Dragon", ["stun"] = "Stun", ["exhaust"] = "Exhaust",
-    };
+    // In the MHFU LookUp's order, with Exhaust, which only GU has, at the end.
+    private static readonly (string Type, string Label)[] ZoneTypes =
+    [
+        ("cut", "Cut"), ("impact", "Impact"), ("shot", "Shot"), ("fire", "Fire"), ("water", "Water"), ("thunder", "Thunder"),
+        ("ice", "Ice"), ("dragon", "Dragon"), ("stun", "Stun"), ("exhaust", "Exhaust"),
+    ];
 
     [Parameter, EditorRequired] public Monster Monster { get; set; } = null!;
-    [Parameter, EditorRequired] public IReadOnlyList<string> ZoneTypes { get; set; } = [];
 
     private bool _ready;
     private IReadOnlyList<Quest> _foughtIn = [];
     private MonsterEquipment? _equipment;
     private IReadOnlyDictionary<string, string> _classNames = new Dictionary<string, string>();
 
-    // The panels this monster has.
-    private List<string> Titles()
+    private static string Seconds(double s) => $"{s.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}s";
+
+    private static string TrapNotes(TrapTimes? t)
     {
-        List<string> titles = [];
-        if (_foughtIn.Count > 0) titles.Add("Quests");
-        if (Monster.Hz is { } hz)
-        {
-            titles.Add("Hit Zones");
-            if (hz.Parts.Count > 0) titles.Add("Parts");
-        }
-        if (Monster.Rewards is { } rewards) titles.AddRange(Ranks.Where(rewards.ContainsKey));
-        if (_equipment is not null) titles.Add("Equipment");
-        return titles;
+        if (t is null) return "";
+        var notes = new List<string>();
+        if (t.Enraged != t.Normal) notes.Add($"{Seconds(t.Enraged)} if enraged");
+        if (t.Exhausted != t.Normal) notes.Add($"{Seconds(t.Exhausted)} if exhausted");
+        return notes.Count > 0 ? string.Join(", ", notes) + "." : "";
     }
 
     // A file that cannot be read leaves its section out; the rest of the page still shows.

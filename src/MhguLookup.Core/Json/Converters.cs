@@ -139,6 +139,44 @@ public sealed class StatusStatConverter : ReadOnlyConverter<StatusStat>
     }
 }
 
+/// <summary><c>[name, initial, increase, max, seconds or null, damage or null, [amount, seconds] or null]</c></summary>
+public sealed class AilmentConverter : ReadOnlyConverter<Ailment>
+{
+    public override Ailment Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var (name, initial, increase, max) = (Positional.String(ref r), Positional.Int(ref r), Positional.Int(ref r), Positional.Int(ref r));
+        double? duration = Positional.NextIsNull(ref r) ? null : r.GetDouble();
+        var damage = Positional.NullableInt(ref r);
+        (int, double)? recovery = null;
+        if (!Positional.NextIsNull(ref r))
+        {
+            recovery = (Positional.Int(ref r), Positional.Double(ref r));
+            Positional.End(ref r);
+        }
+        Positional.End(ref r);
+        return new Ailment(name, initial, increase, max, duration, damage, recovery);
+    }
+}
+
+/// <summary><c>[item, [normal, enraged, exhausted] or null]</c></summary>
+public sealed class TrapConverter : ReadOnlyConverter<Trap>
+{
+    public override Trap Read(ref Utf8JsonReader r, Type t, JsonSerializerOptions o)
+    {
+        Positional.Start(ref r);
+        var item = Positional.String(ref r);
+        TrapTimes? times = null;
+        if (!Positional.NextIsNull(ref r))
+        {
+            times = new TrapTimes(Positional.Double(ref r), Positional.Double(ref r), Positional.Double(ref r));
+            Positional.End(ref r);
+        }
+        Positional.End(ref r);
+        return new Trap(item, times);
+    }
+}
+
 /// <summary><c>[kind, where, detail, percent or null]</c></summary>
 public sealed class ItemSourceConverter : ReadOnlyConverter<ItemSource>
 {

@@ -1,0 +1,47 @@
+@* One kind of a monster's drops: each part's ranks side by side. *@
+
+@foreach (var part in Parts)
+{
+    <div class="drop-part">
+        @if (part.Name is not null)
+        {
+            <p class="drop-part-name">@part.Name</p>
+        }
+        <div class="drop-columns">
+            @foreach (var column in part.Columns)
+            {
+                <div class="@(column.StartsRow ? "starts-row" : null)">
+                    <p class="fs-11">@column.Title</p>
+                    <table>
+                        <tbody>
+                            @foreach (var row in column.Rows)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (row.ItemId > 0)
+                                        {
+                                            <a href="items/@row.ItemId"><ItemName Name="@row.Name" Id="row.ItemId" /></a>
+                                        }
+                                        else
+                                        {
+                                            <ItemName Name="@row.Name" />
+                                        }
+                                        @if (row.Qty > 1)
+                                        {
+                                            <span class="text-muted"> ×@row.Qty</span>
+                                        }
+                                    </td>
+                                    <td class="text-muted">@(row.Percent)%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DropPart> Parts { get; set; } = [];
+}

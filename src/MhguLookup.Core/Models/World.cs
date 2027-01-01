@@ -6,16 +6,18 @@ namespace MhguLookup.Core.Models;
 // monsters.json, quests.json, gathering.json, map-areas.json, items.json, combos.json, styles.json
 
 /// <summary>monsters.json</summary>
-/// <param name="ZoneTypes">The damage types a hit-zone row has, in display order.</param>
 /// <param name="Classes">The monster classes, in listing order.</param>
-public sealed record MonsterData(IReadOnlyList<string> ZoneTypes, IReadOnlyList<string> Classes, IReadOnlyList<Monster> Monsters)
+public sealed record MonsterData(IReadOnlyList<string> Classes, IReadOnlyList<Monster> Monsters)
 {
-    public static MonsterData Empty { get; } = new([], [], []);
+    public static MonsterData Empty { get; } = new([], []);
 }
 
 /// <param name="Quests">[rank, how many quests have it at that rank]</param>
 /// <param name="ListClass">Listed under this class's heading instead of its own.</param>
 /// <param name="Rewards">Per rank (Low Rank, High Rank, G Rank).</param>
+/// <param name="Rage">What being enraged multiplies; null when it changes nothing or the monster has no quest stats.</param>
+/// <param name="Ailments">Its own tolerances; a quest scales them (<see cref="QuestStats.Status"/>).</param>
+/// <param name="Traps">How long each trap holds it. A trap whose effect has not been read is left out.</param>
 public sealed record Monster(
     string Id,
     string Name,
@@ -24,7 +26,13 @@ public sealed record Monster(
     IReadOnlyList<Amount> Quests,
     string? ListClass,
     HitZones? Hz,
-    IReadOnlyDictionary<string, MonsterRewards>? Rewards);
+    IReadOnlyDictionary<string, MonsterRewards>? Rewards,
+    Rage? Rage = null,
+    IReadOnlyList<Ailment>? Ailments = null,
+    IReadOnlyList<Trap>? Traps = null);
+
+/// <param name="Def">The damage it takes, so higher is weaker, as in <see cref="QuestStats"/>.</param>
+public sealed record Rage(double Atk, double Def);
 
 /// <summary>A monster's hit zones: each zone's damage row, then its parts.</summary>
 public sealed record HitZones(IReadOnlyList<HitZone> Zones, IReadOnlyList<MonsterPart> Parts);
@@ -54,7 +62,8 @@ public sealed record RewardList(int? Band, int? Slot, string? Levels, IReadOnlyL
 public sealed record BreakList(int N, int Band, string? Levels, string? Name, IReadOnlyList<RewardRow> Rows);
 
 /// <summary>A boss's stats in a quest: HP with the range the quest's difficulty rolls, and the multipliers.</summary>
-public sealed record QuestStats(int Hp, int HpMin, int HpMax, double Atk, double Def, double Stagger, IReadOnlyList<StatusStat> Status);
+/// <param name="Size">The smallest and the largest it can be, in percent.</param>
+public sealed record QuestStats(int Hp, int HpMin, int HpMax, double Atk, double Def, double Stagger, IReadOnlyList<int> Size, IReadOnlyList<StatusStat> Status);
 
 /// <summary>A quest from quests.json.</summary>
 /// <param name="Others">The quest text's other monsters.</param>

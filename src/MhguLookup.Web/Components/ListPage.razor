@@ -36,7 +36,7 @@
             <div class="panel-bar tools">@Tools</div>
         }
 
-        <div class="@(Compact ? "list-scroll compact" : "list-scroll")">
+        <div class="list-scroll @(Compact ? "compact" : ListCss)">
             @{
                 var shown = ListView.Filter(Entries, _search, Collapsed);
                 var searching = !string.IsNullOrWhiteSpace(_search);
@@ -114,6 +114,11 @@
     /// <summary>Small one-line rows that are not cut short: the list scrolls sideways instead.</summary>
     [Parameter] public bool Compact { get; set; }
 
+    /// <summary>A class for the list, when its tab has its own look.</summary>
+    [Parameter] public string? ListCss { get; set; }
+
+    [Parameter] public int IconSize { get; set; } = 22;
+
     /// <summary>What follows an entry's label without being part of its button.</summary>
     [Parameter] public RenderFragment<ListEntry>? RowEnd { get; set; }
 
@@ -146,6 +151,8 @@
     }
 
     private HashSet<string> Collapsed => _collapsed.TryGetValue(Base, out var keys) ? keys : _collapsed[Base] = [];
+
+    private int IconPx => Compact ? 16 : IconSize;
 
     public void ExpandAll() => Collapsed.Clear();
 
@@ -203,7 +210,7 @@
             }
             @if (entry.Icon is not null)
             {
-                <img src="@entry.Icon" alt="" loading="lazy" style="width: calc(@(Compact ? 16 : 22)px * var(--text-scale)); height: calc(@(Compact ? 16 : 22)px * var(--text-scale)); image-rendering: pixelated; flex-shrink: 0" />
+                <img src="@entry.Icon" alt="" loading="lazy" style="width: calc(@(IconPx)px * var(--text-scale)); height: calc(@(IconPx)px * var(--text-scale)); image-rendering: pixelated; flex-shrink: 0" />
             }
             <span>
                 <span style="@LabelStyle(entry)">@entry.Label</span>

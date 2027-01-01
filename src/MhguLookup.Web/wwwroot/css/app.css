@@ -180,6 +180,10 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .compact .list-item button { background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .compact .list-item-row { gap: 4px; }
 .compact .tree-guides { margin: -3px 0; }
+/* Monsters: as the MHFU LookUp lists them. */
+.monster-list .list-group { padding: 6px 10px 2px; text-transform: none; letter-spacing: normal; border-bottom: none; font-size: calc(12px * var(--text-scale)); }
+.monster-list .list-item { padding-block: 4px; }
+.monster-list .list-item-row { gap: 8px; }
 input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }
 .list-empty { color: var(--muted); padding: 12px; font-size: calc(13px * var(--text-scale)); }
 
@@ -358,6 +362,19 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 .scroll-x { overflow-x: auto; }
 .clickable { cursor: pointer; }
 .tbl-row.selected-row { background: var(--header-bg); outline: 1px solid var(--accent); }
+
+/* ── Monsters ── */
+.quest-stats .tbl-cell { font-size: calc(12px * var(--text-scale)); }
+.quest-stats > tbody > tr > .tbl-cell:nth-child(-n+2), .quest-stats > tbody > tr > .tbl-cell:last-child { white-space: nowrap; }
+.quest-stats > tbody > tr > .tbl-cell:nth-child(3) { min-width: calc(170px * var(--text-scale)); }
+.drop-part { margin-bottom: 12px; }
+.drop-part-name { margin-bottom: 2px; font-weight: 600; font-size: calc(13px * var(--text-scale)); }
+/* Each part's ranks side by side; they scroll sideways together when there is no room. */
+.drop-columns { display: grid; grid-template-columns: repeat(3, minmax(calc(168px * var(--text-scale)), max-content)); gap: 8px 16px; overflow-x: auto; padding-bottom: 4px; }
+.drop-columns > .starts-row { grid-column-start: 1; }
+.drop-columns table { border-collapse: collapse; width: 100%; font-size: calc(12px * var(--text-scale)); }
+.drop-columns td { padding: 1px 0; white-space: nowrap; }
+.drop-columns td + td { padding-left: 8px; text-align: right; }
 
 /* ── Dialogs ── */
 .modal.wide { max-width: 820px; border-radius: 8px; padding: 20px; border: 1px solid var(--border); }

@@ -37,6 +37,13 @@ internal static class Positional
         return r.TokenType == JsonTokenType.Null ? null : r.GetInt32();
     }
 
+    /// <summary>Moves to the next element, for one that can be null; if it is an array, its own elements come next.</summary>
+    public static bool NextIsNull(ref Utf8JsonReader r)
+    {
+        Next(ref r);
+        return r.TokenType == JsonTokenType.Null;
+    }
+
     /// <summary>Moves to the next element; false when the array has ended instead.</summary>
     public static bool TryNext(ref Utf8JsonReader r)
     {

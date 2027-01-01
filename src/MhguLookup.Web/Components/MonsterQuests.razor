@@ -1,94 +1,91 @@
-@* A monster's quests: a panel per category, then Quest | HP | Atk | Def | Stagger in stars order.
-   Clicking a row opens the statuses' Initial / Step / Max. *@
+@* A monster's stats in each quest, in one table. Clicking a row opens the statuses' Initial / Step / Max there. *@
 
-@{ var categories = Grouping.QuestCategories.Where(c => Quests.Any(q => q.Category == c)).ToList(); }
-<FoldGroup Name="monster-quests" Titles="categories">
-    @foreach (var category in categories)
-    {
-        <FoldPanel @key="category" Title="@category">
-            <div class="scroll-x">
-                <table class="tbl fs-13">
-                    <thead>
-                        <tr>
-                            <th class="tbl-header" style="text-align: left">Quest</th>
-                            @foreach (var h in new[] { "HP", "Atk", "Def", "Stagger" })
+<div class="scroll-x">
+    <table class="tbl quest-stats">
+        <thead>
+            <tr>
+                @foreach (var h in new[] { "Rank", "Stars", "Quest" })
+                {
+                    <th class="tbl-header" style="text-align: left">@h</th>
+                }
+                @foreach (var h in new[] { "HP", "Atk", "Def", "Stagger" })
+                {
+                    <th class="tbl-header" style="text-align: right">@h</th>
+                }
+                <th class="tbl-header" style="text-align: left">Size</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var q in Quests)
+            {
+                var st = q.Monsters.FirstOrDefault(x => x.Id == MonsterId)?.Stats;
+                var quest = q;
+                <tr @key="q.Id" class="tbl-row @(st is not null ? "clickable" : "")" @onclick="() => Toggle(quest, st)">
+                    <td class="tbl-cell"><span class="text-muted">@Rank(q)</span></td>
+                    <td class="tbl-cell"><span class="text-muted">@q.Stars</span></td>
+                    <td class="tbl-cell"><a href="quests/@q.Id" @onclick:stopPropagation>@q.Title</a></td>
+                    @if (st is not null)
+                    {
+                        <td class="tbl-cell num">
+                            @Format.N(st.Hp)
+                            @if (st.HpMin != st.HpMax)
                             {
-                                <th class="tbl-header" style="text-align: right">@h</th>
+                                <div class="text-muted fs-11">@Format.N(st.HpMin)–@Format.N(st.HpMax)</div>
                             }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var q in Quests.Where(q => q.Category == category))
-                        {
-                            var st = q.Monsters.FirstOrDefault(x => x.Id == MonsterId)?.Stats;
-                            var quest = q;
-                            <tr @key="q.Id" class="tbl-row @(st is not null ? "clickable" : "")" @onclick="() => Toggle(quest, st)">
-                                <td class="tbl-cell">
-                                    @if (category != "Special Permit")
-                                    {
-                                        <span class="text-muted">@q.Stars: </span>
-                                    }
-                                    <a href="quests/@q.Id" @onclick:stopPropagation>@q.Title</a>
-                                </td>
-                                @if (st is not null)
-                                {
-                                    <td class="tbl-cell num">
-                                        @Format.N(st.Hp)
-                                        @if (st.HpMin != st.HpMax)
+                        </td>
+                        <td class="tbl-cell num">×@Format.Plain(st.Atk)</td>
+                        <td class="tbl-cell num">×@Format.Plain(st.Def)</td>
+                        <td class="tbl-cell num">×@Format.Plain(st.Stagger)</td>
+                        <td class="tbl-cell"><span class="text-muted">@Size(st)</span></td>
+                    }
+                    else
+                    {
+                        <td class="tbl-cell" colspan="5"></td>
+                    }
+                </tr>
+                @if (st is not null && _open == q.Id)
+                {
+                    <tr>
+                        <td colspan="8" class="tbl-cell">
+                            <table class="tbl">
+                                <thead>
+                                    <tr>
+                                        @foreach (var h in new[] { "", "Initial", "Step", "Max" })
                                         {
-                                            <div class="text-muted fs-11">@Format.N(st.HpMin)–@Format.N(st.HpMax)</div>
+                                            <th class="tbl-header" style="text-align: right">@h</th>
                                         }
-                                    </td>
-                                    <td class="tbl-cell num">×@Format.Plain(st.Atk)</td>
-                                    <td class="tbl-cell num">×@Format.Plain(st.Def)</td>
-                                    <td class="tbl-cell num">×@Format.Plain(st.Stagger)</td>
-                                }
-                                else
-                                {
-                                    <td class="tbl-cell" colspan="4"></td>
-                                }
-                            </tr>
-                            @if (st is not null && _open == q.Id)
-                            {
-                                <tr>
-                                    <td colspan="5" class="tbl-cell">
-                                        <table class="tbl">
-                                            <thead>
-                                                <tr>
-                                                    @foreach (var h in new[] { "", "Initial", "Step", "Max" })
-                                                    {
-                                                        <th class="tbl-header" style="text-align: right">@h</th>
-                                                    }
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach (var s in st.Status)
-                                                {
-                                                    <tr class="tbl-row">
-                                                        <td class="tbl-cell text-muted" style="white-space: nowrap">@s.Status</td>
-                                                        <td class="tbl-cell" style="text-align: right">@Format.N(s.Initial)</td>
-                                                        <td class="tbl-cell" style="text-align: right">@Format.N(s.Step)</td>
-                                                        <td class="tbl-cell" style="text-align: right">@Format.N(s.Max)</td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </FoldPanel>
-    }
-</FoldGroup>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var s in st.Status)
+                                    {
+                                        <tr class="tbl-row">
+                                            <td class="tbl-cell"><span class="text-muted">@s.Status</span></td>
+                                            <td class="tbl-cell num">@Format.N(s.Initial)</td>
+                                            <td class="tbl-cell num">@Format.N(s.Step)</td>
+                                            <td class="tbl-cell num">@Format.N(s.Max)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<Quest> Quests { get; set; } = [];
     [Parameter, EditorRequired] public string MonsterId { get; set; } = "";
 
     private int? _open;
+
+    // "Hub High Rank"; a Village quest's own low rank already says Village.
+    private static string Rank(Quest q) => q.Rank.StartsWith(q.Category) ? q.Rank : $"{q.Category} {q.Rank}";
+
+    private static string Size(QuestStats st) => st.Size[0] == st.Size[1] ? $"{st.Size[0]}%" : $"{st.Size[0]}–{st.Size[1]}%";
 
     private void Toggle(Quest q, QuestStats? st)
     {

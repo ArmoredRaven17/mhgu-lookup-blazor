@@ -33,6 +33,19 @@ public sealed record RapidFire(string Ammo, int Shots, int Power, string Wait);
 [JsonConverter(typeof(StatusStatConverter))]
 public sealed record StatusStat(string Status, double Initial, double Step, double Max);
 
+/// <summary>How much of an ailment a monster takes before it works, and what it then does.</summary>
+/// <param name="Duration">Seconds; null when it does not last.</param>
+/// <param name="Damage">In all, over the time it lasts.</param>
+/// <param name="Recovery">How much build-up is lost, and every how many seconds.</param>
+[JsonConverter(typeof(AilmentConverter))]
+public sealed record Ailment(string Name, int Initial, int Increase, int Max, double? Duration, int? Damage, (int Amount, double Seconds)? Recovery);
+
+/// <summary>The seconds a trap holds a monster the first time, by its state; null when it is immune.</summary>
+[JsonConverter(typeof(TrapConverter))]
+public sealed record Trap(string Item, TrapTimes? Seconds);
+
+public sealed record TrapTimes(double Normal, double Enraged, double Exhausted);
+
 /// <summary>One way to get an item: the kind of source, where, the detail (a carve, a quest slot), and the chance.</summary>
 [JsonConverter(typeof(ItemSourceConverter))]
 public sealed record ItemSource(string Kind, string Where, string Detail, int? Percent);

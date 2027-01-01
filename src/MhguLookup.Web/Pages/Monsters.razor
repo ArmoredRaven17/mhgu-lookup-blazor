@@ -5,16 +5,16 @@
 <PageTitle>@(Selected?.Name ?? "Monsters") · MHGU LookUp</PageTitle>
 
 <ListPage Entries="_entries" Base="monsters" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
-          Placeholder="Search monsters…" EmptyText="@(Error ?? "Select a monster from the list.")"
+          Placeholder="Search monsters…" NoneText="No monsters found." PanelWidth="220" ListCss="monster-list" IconSize="24" EmptyText="@(Error ?? "Select a monster from the list.")"
           Filter="new(_size, Sizes, EventCallback.Factory.Create<string>(this, SetSize))">
     @if (Selected is { } m)
     {
-        <MonsterDetail @key="m.Id" Monster="m" ZoneTypes="_data.ZoneTypes" />
+        <MonsterDetail @key="m.Id" Monster="m" />
     }
 </ListPage>
 
 @code {
-    private static readonly IReadOnlyList<(string, string)> Sizes = [("large", "Large monsters"), ("small", "Small monsters")];
+    private static readonly IReadOnlyList<(string, string)> Sizes = [("large", "Large Monsters"), ("small", "Small Monsters")];
 
     [Parameter] public string? Id { get; set; }
 
