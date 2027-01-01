@@ -1,0 +1,36 @@
+@* One thing an item is used for. With a label it is a row of the item's own details, for a use that is the only one of its kind. *@
+
+<tr class="tbl-row">
+    @if (Label is not null)
+    {
+        <td class="tbl-cell text-muted row-label">@Label</td>
+    }
+    <td class="tbl-cell" style="vertical-align: top@(Label is null ? "; width: 45%" : "")">
+        <span class="item-name">
+            @if (Use.Icon is { } src)
+            {
+                <img src="@src" alt="" class="icon-18" />
+            }
+            @if (Use.Path is null)
+            {
+                @Use.Name
+            }
+            else
+            {
+                <a href="@Use.Path">@Use.Name</a>
+            }
+        </span>
+        <div class="text-muted fs-11">@Use.Sub</div>
+    </td>
+    <td class="tbl-cell fs-12" style="vertical-align: top">
+        @foreach (var p in Use.Takes)
+        {
+            <div>@p.Name<span class="text-muted">@(p.Qty > 0 ? $" ×{p.Qty}" : "")</span></div>
+        }
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public ItemUses.Use Use { get; set; } = null!;
+    [Parameter] public string? Label { get; set; }
+}

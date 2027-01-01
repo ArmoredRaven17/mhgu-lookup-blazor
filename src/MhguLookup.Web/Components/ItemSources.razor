@@ -17,18 +17,7 @@
                 <tbody>
                     @foreach (var r in all ? g.Rows : g.Rows.Take(ShortList))
                     {
-                        <tr @key="r.Where" class="tbl-row">
-                            @* a combination ("A + B") stays on one line *@
-                            <td class="tbl-cell" style="vertical-align: top; width: 34%@(g.Kind == "Combining" ? "; white-space: nowrap" : "")">@r.Where</td>
-                            <td class="tbl-cell fs-12">
-                                @foreach (var s in r.Sources)
-                                {
-                                    <div style="display: flex; justify-content: space-between; gap: 12px">
-                                        <span class="text-muted">@s.Detail</span><span>@(s.Percent is { } p ? $"{p}%" : "")</span>
-                                    </div>
-                                }
-                            </td>
-                        </tr>
+                        <ItemSourceRow @key="r.Where" Sources="r.Sources" />
                     }
                 </tbody>
             </table>
@@ -43,7 +32,8 @@
 </FoldGroup>
 
 @code {
-    private const int ShortList = 12;
+    /// <summary>The most rows listed before "Show all".</summary>
+    public const int ShortList = 12;
 
     private static readonly string[] Kinds = ["Shop", "Combining", "Monster", "Gathering", "Fishing", "Quest reward"];
 

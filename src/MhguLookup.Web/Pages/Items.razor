@@ -29,20 +29,43 @@
                 }
                 Sell @(Format.N(item.Sell))z · Carry up to @item.Carry
             </p>
+            @* a panel around a single entry would save no space, so those are listed here instead *@
+            <div style="margin: 0 0 14px; overflow-x: auto" hidden="@(_source.Count == 0 && _uses.All(u => u.Uses.Count > 1) && item.Types?.Count != 1)">
+                <table class="tbl">
+                    <tbody>
+                        @if (_source.Count > 0)
+                        {
+                            <ItemSourceRow Label="@SourcesTitle" Sources="_source" />
+                        }
+                        @foreach (var (title, uses) in _uses.Where(u => u.Uses.Count == 1))
+                        {
+                            <ItemUseRow @key="title" Label="@title" Use="uses[0]" />
+                        }
+                        @if (item.Types is [var only])
+                        {
+                            <tr class="tbl-row">
+                                <td class="tbl-cell text-muted row-label">@TypesTitle</td>
+                                <td class="tbl-cell">@only</td>
+                                <td class="tbl-cell fs-12"><span class="text-muted">Value @item.Value</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
             <FoldGroup Name="items" Titles="Titles()">
-                @if (HasSources(item))
+                @if (HasSources(item) && _source.Count == 0)
                 {
                     <FoldPanel Title="@SourcesTitle">
                         <ItemSources Sources="@_sources.GetValueOrDefault(id, [])" />
                     </FoldPanel>
                 }
-                @foreach (var (title, uses) in _uses)
+                @foreach (var (title, uses) in _uses.Where(u => u.Uses.Count > 1))
                 {
                     <FoldPanel @key="title" Title="@title" Count="uses.Count">
                         <ItemUses Uses="uses" />
                     </FoldPanel>
                 }
-                @if (item.Types is { } types)
+                @if (item.Types is { Count: > 1 } types)
                 {
                     <FoldPanel Title="@TypesTitle" Count="types.Count">
                         @foreach (var type in types)
@@ -80,6 +103,7 @@
     private IReadOnlyList<Combo> _combos = [];
     private Dictionary<string, ItemUseData> _asked = [];
     private IReadOnlyList<(string Title, IReadOnlyList<ItemUses.Use> Uses)> _uses = [];   // the kinds of use the item has
+    private IReadOnlyList<ItemSource> _source = [];   // the ways to get the item, when it comes from one place only
     private string _section = AllSections;       // the section listed
     private IReadOnlyList<(string, string)> _sections = [(AllSections, "All items")];
 
@@ -88,9 +112,9 @@
     // The panels in the group the open item has.
     private List<string> Titles()
     {
-        List<string> titles = [.. _uses.Select(u => u.Title)];
-        if (Selected is { } item && HasSources(item)) titles.Insert(0, SourcesTitle);
-        if (Selected?.Types is not null) titles.Add(TypesTitle);
+        List<string> titles = [.. _uses.Where(u => u.Uses.Count > 1).Select(u => u.Title)];
+        if (Selected is { } item && HasSources(item) && _source.Count == 0) titles.Insert(0, SourcesTitle);
+        if (Selected?.Types is { Count: > 1 }) titles.Add(TypesTitle);
         return titles;
     }
 
@@ -143,10 +167,14 @@
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException) { Console.Error.WriteLine(ex); return false; }
     }
 
-    // What the open item is used for.
+    // What the open item is used for, and where it comes from when that is one place. A place with a long list of ways
+    // (a locale with many gathering points) keeps its panel.
     private void FindUses()
     {
         if (Selected is not { } item) return;
+        var sources = HasSources(item) ? _sources.GetValueOrDefault(item.Id.ToString(), []) : [];
+        _source = sources.Count <= ItemSources.ShortList && sources.DistinctBy(s => (s.Kind, s.Where)).Count() == 1
+            ? sources.OrderByDescending(s => s.Percent ?? 0).ToList() : [];
         var asked = _asked.GetValueOrDefault(item.Id.ToString());
         var armor = Grouping.ArmorUsing(_sets, item.Name).Select(u => new ItemUses.Use(
             $"armor/{u.Set.Id}", u.Set.Name, Icons.Armor("Chest", u.Set.Rarity),

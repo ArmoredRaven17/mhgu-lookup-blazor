@@ -4,31 +4,7 @@
     <tbody>
         @foreach (var u in _all ? Uses : Uses.Take(ShortList))
         {
-            <tr @key="u" class="tbl-row">
-                <td class="tbl-cell" style="vertical-align: top; width: 45%">
-                    <span class="item-name">
-                        @if (u.Icon is { } src)
-                        {
-                            <img src="@src" alt="" class="icon-18" />
-                        }
-                        @if (u.Path is null)
-                        {
-                            @u.Name
-                        }
-                        else
-                        {
-                            <a href="@u.Path">@u.Name</a>
-                        }
-                    </span>
-                    <div class="text-muted fs-11">@u.Sub</div>
-                </td>
-                <td class="tbl-cell fs-12" style="vertical-align: top">
-                    @foreach (var p in u.Takes)
-                    {
-                        <div>@p.Name<span class="text-muted">@(p.Qty > 0 ? $" ×{p.Qty}" : "")</span></div>
-                    }
-                </td>
-            </tr>
+            <ItemUseRow @key="u" Use="u" />
         }
     </tbody>
 </table>

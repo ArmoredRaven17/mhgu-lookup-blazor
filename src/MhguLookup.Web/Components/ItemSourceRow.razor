@@ -1,0 +1,31 @@
+@* One place an item comes from, with each way to get it there. With a label it is a row of the item's own details, for
+   an item that comes from one place only. *@
+
+<tr class="tbl-row">
+    @if (Label is not null)
+    {
+        <td class="tbl-cell text-muted row-label">@Label</td>
+    }
+    <td class="tbl-cell" style="@PlaceStyle">@Sources[0].Where</td>
+    <td class="tbl-cell fs-12" style="vertical-align: top">
+        @* beside wider rows, the chance stays next to its text *@
+        <div style="@(Label is null ? null : "width: fit-content")">
+            @foreach (var s in Sources)
+            {
+                <div style="display: flex; justify-content: space-between; gap: 12px">
+                    <span class="text-muted">@s.Detail</span><span>@(s.Percent is { } p ? $"{p}%" : "")</span>
+                </div>
+            }
+        </div>
+    </td>
+</tr>
+
+@code {
+    /// <summary>The ways to get the item at one place, best chance first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<ItemSource> Sources { get; set; } = [];
+    [Parameter] public string? Label { get; set; }
+
+    // A combination ("A + B") stays on one line.
+    private string PlaceStyle => "vertical-align: top" + (Label is null ? "; width: 34%" : "")
+        + (Sources[0].Kind == "Combining" ? "; white-space: nowrap" : "");
+}
