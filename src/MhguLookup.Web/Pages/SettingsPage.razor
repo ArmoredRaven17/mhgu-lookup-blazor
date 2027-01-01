@@ -17,6 +17,10 @@
         <Dropdown Value="@Settings.TextScale.ToString(CultureInfo.InvariantCulture)" Options="ScaleOptions" OnChange="SetTextScale" />
         <p class="hint">Grows text only — not a page zoom, so the layout stays put.</p>
 
+        <p class="fs-13" style="margin: 16px 0 6px">Scroll bar size</p>
+        <Dropdown Value="@Settings.ScrollbarScale.ToString(CultureInfo.InvariantCulture)" Options="ScaleOptions" OnChange="SetScrollbarScale" />
+        <p class="hint">Sizes every scroll bar, including the one under the tabs.</p>
+
         <p class="fs-13" style="margin: 16px 0 6px">App icon (browser tab)</p>
         @if (!Loading)
         {
@@ -39,7 +43,7 @@
 
 @code {
     private static readonly IReadOnlyList<Dropdown.Option> ScaleOptions =
-        UiSettings.TextScales.Select(s => new Dropdown.Option(s.Value.ToString(CultureInfo.InvariantCulture), s.Label)).ToList();
+        UiSettings.Scales.Select(s => new Dropdown.Option(s.Value.ToString(CultureInfo.InvariantCulture), s.Label)).ToList();
 
     private static readonly IReadOnlyList<Dropdown.Option> SurfaceOptions =
         Appearance.Presets.Select(p => new Dropdown.Option(p.Key, p.Name, p.Swatch)).ToList();
@@ -62,4 +66,7 @@
 
     private void SetTextScale(string value) =>
         Settings.SetTextScale(double.Parse(value, CultureInfo.InvariantCulture));
+
+    private void SetScrollbarScale(string value) =>
+        Settings.SetScrollbarScale(double.Parse(value, CultureInfo.InvariantCulture));
 }

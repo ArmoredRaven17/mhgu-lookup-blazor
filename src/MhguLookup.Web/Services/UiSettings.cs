@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 namespace MhguLookup.Web.Services;
 
 /// <summary>
-/// The persisted UI settings: colours, app icon, text size, and the list panel's width and collapsed state.
+/// The persisted UI settings: colours, app icon, text size, scroll bar size, and the list panel's width and collapsed state.
 /// The list panel state is global, not per tab, so collapsing it on one tab keeps it collapsed everywhere.
 /// </summary>
 public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
@@ -15,6 +15,7 @@ public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
     private const string AccentKey = "accent";
     private const string AppIconKey = "app-icon";
     private const string TextScaleKey = "text-scale";
+    private const string ScrollbarScaleKey = "scrollbar-scale";
     private const string CollapsedKey = "section-collapsed";
     private const string PanelClosedKey = "panel-closed-";
     private const string OpenPanelKey = "open-panel-";
@@ -25,7 +26,13 @@ public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
 
     private IJSInProcessRuntime Js => (IJSInProcessRuntime)js;
 
-    public double TextScale => double.TryParse(store.Get(TextScaleKey), CultureInfo.InvariantCulture, out var s) && s > 0 ? s : 1;
+    public double TextScale => Scale(TextScaleKey);
+
+    /// <summary>Scroll bar thickness, as a multiplier on the sizes in app.css.</summary>
+    public double ScrollbarScale => Scale(ScrollbarScaleKey);
+
+    private double Scale(string key) =>
+        double.TryParse(store.Get(key), CultureInfo.InvariantCulture, out var s) && s > 0 ? s : 1;
 
     public bool ListCollapsed => store.Get(CollapsedKey) == "true";
 
@@ -44,16 +51,17 @@ public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
     /// <summary>The icon by the app's title and on the browser tab.</summary>
     public string AppIconSrc => icons.Monster(AppIcon) ?? $"icons/monster/{DefaultAppIcon}.png";
 
-    /// <summary>The Text Size choices: text only, not a page zoom, so the layout stays put.</summary>
-    public static IReadOnlyList<(double Value, string Label)> TextScales { get; } =
+    /// <summary>The text size and scroll bar size choices.</summary>
+    public static IReadOnlyList<(double Value, string Label)> Scales { get; } =
         [(0.75, "75%"), (1, "100% (default)"), (1.25, "125%"), (1.5, "150%"), (1.75, "175%"), (2, "200%")];
 
-    /// <summary>Apply the saved colours and text size. Called once, when the app starts.</summary>
+    /// <summary>Apply the saved colours, text size and scroll bar size. Called once, when the app starts.</summary>
     public void ApplySaved()
     {
         SetCssVariables(Appearance.SurfaceVariables(Surface));
         SetCssVariables(Appearance.AccentVariables(Accent));
         ApplyTextScale();
+        ApplyScrollbarScale();
     }
 
     public void SetSurface(string key)
@@ -86,17 +94,27 @@ public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
         Changed?.Invoke();   // the list panel's width follows the text size
     }
 
-    /// <summary>Back to the default colours, icon and text size.</summary>
+    public void SetScrollbarScale(double scale)
+    {
+        store.Set(ScrollbarScaleKey, scale.ToString(CultureInfo.InvariantCulture));
+        ApplyScrollbarScale();
+    }
+
+    /// <summary>Back to the default colours, icon, text size and scroll bar size.</summary>
     public void Reset()
     {
         SetSurface(Appearance.DefaultSurface);
         SetAccent(Appearance.DefaultAccent);
         SetAppIcon(DefaultAppIcon);
         SetTextScale(1);
+        SetScrollbarScale(1);
     }
 
     private void ApplyTextScale() =>
         SetCssVariables(new Dictionary<string, string> { ["--text-scale"] = TextScale.ToString(CultureInfo.InvariantCulture) });
+
+    private void ApplyScrollbarScale() =>
+        SetCssVariables(new Dictionary<string, string> { ["--scrollbar-scale"] = ScrollbarScale.ToString(CultureInfo.InvariantCulture) });
 
     public void ToggleListCollapsed()
     {
