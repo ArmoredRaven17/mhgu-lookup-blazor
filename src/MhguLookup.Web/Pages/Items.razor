@@ -22,16 +22,17 @@
                 <Marks Items="MarksOf(item)" Size="17" />
                 <BookmarkButton Bookmark="new Bookmark(Type, id, item.Name, path)" />
             </DetailHeader>
-            <GameTextView Text="@item.Desc" Class="fs-14" Style="margin: 0 0 8px" />
-            <p class="fs-13" style="margin: 0 0 14px">
-                @if (item.Buy is { } buy)
-                {
-                    @($"Buy {Format.N(buy)}z · ")
-                }
-                Sell @(Format.N(item.Sell))z · Carry up to @item.Carry
-            </p>
+            @* as in the MHFU LookUp; what the shop asks is under How to obtain *@
+            <table class="tbl item-facts">
+                <tbody>
+                    <Row Label="Rarity">@item.Rarity</Row>
+                    <Row Label="Capacity">x@(item.Carry)</Row>
+                    <Row Label="Value">@(Format.N(item.Sell))z</Row>
+                    <Row Label="Description"><GameTextView Text="@item.Desc" /></Row>
+                </tbody>
+            </table>
             @* a panel around a single entry would save no space, so those are listed here instead *@
-            <div style="margin: 0 0 14px; overflow-x: auto" hidden="@(_source.Count == 0 && _uses.All(u => u.Uses.Count > 1) && item.Types?.Count != 1)">
+            <div class="item-facts" style="overflow-x: auto" hidden="@(_source.Count == 0 && _uses.All(u => u.Uses.Count > 1) && item.Types?.Count != 1)">
                 <table class="tbl">
                     <tbody>
                         @if (_source.Count > 0)

@@ -309,6 +309,9 @@ button.list-group:focus-visible { outline: 2px solid var(--accent); outline-offs
 
 /* ── Shared bits ── */
 .row-label { padding-right: 16px; white-space: nowrap; vertical-align: top; }
+/* An item's own details: two tables, their labels as wide as each other. */
+.item-facts { margin-bottom: 14px; }
+.item-facts .row-label { color: var(--muted); min-width: calc(150px * var(--text-scale)); }
 .item-name { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; }
 .icon-18 { width: calc(18px * var(--text-scale)); height: calc(18px * var(--text-scale)); image-rendering: pixelated; }
 .icon-20 { width: calc(20px * var(--text-scale)); height: calc(20px * var(--text-scale)); image-rendering: pixelated; }

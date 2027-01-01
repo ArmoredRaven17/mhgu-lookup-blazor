@@ -193,7 +193,7 @@ public sealed record GatherBait(string Bait, IReadOnlyList<ChanceItem> Items);
 /// <param name="Types">The Material Types it counts as; null when it is no material.</param>
 /// <param name="Section">The section of the Items list it is under.</param>
 /// <param name="Part">The part of that section, such as the monster a material is from; null for one listed before the parts.</param>
-public sealed record Item(int Id, string Name, string Desc, int Carry, int? Buy, int Sell, int? Value, IReadOnlyList<string>? Types,
+public sealed record Item(int Id, string Name, string Desc, int Rarity, int Carry, int? Buy, int Sell, int? Value, IReadOnlyList<string>? Types,
     string Section, string? Part);
 
 /// <param name="Ids">The item ids of A, B and the result.</param>
