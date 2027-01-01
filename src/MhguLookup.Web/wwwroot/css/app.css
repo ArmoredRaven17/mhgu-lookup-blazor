@@ -382,7 +382,9 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 .tbl-row.selected-row { background: var(--header-bg); outline: 1px solid var(--accent); }
 
 /* ── Weapons ── */
-.flex-wrap-top > .scroll-x { max-width: 100%; }
+/* A weapon's stats, then its levels, whatever the width. */
+.stacked { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.stacked > .scroll-x { max-width: 100%; }
 .caption { margin: 8px 0 4px; color: var(--muted); font-size: calc(11px * var(--text-scale)); }
 .section > h3 + .caption { margin-top: 0; }
 .weapon-stats .row-label { min-width: calc(110px * var(--text-scale)); }
