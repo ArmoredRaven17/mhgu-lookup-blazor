@@ -101,7 +101,6 @@
         _entries = _maps.Select(m => new ListEntry(
             Key: m.Map.ToString(),
             Label: m.Name,
-            Sub: string.Join(" · ", m.Ranks.Select(r => r.Rank.Replace(" Rank", ""))),
             // search a locale by what can be gathered there
             Search: string.Join(' ', m.ItemNames)))
             .ToList();
