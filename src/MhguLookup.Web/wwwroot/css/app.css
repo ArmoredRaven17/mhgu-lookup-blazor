@@ -176,6 +176,7 @@ button.list-group:focus-visible { outline: 2px solid var(--accent); outline-offs
   .list-item:hover:not(.active) { background: var(--row-alt); }
 }
 .list-item-row { display: flex; align-items: center; gap: 6px; }
+.list-marks { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
 .list-item-sub { display: block; color: var(--muted); font-size: calc(11px * var(--text-scale)); }
 .list-empty { color: var(--muted); padding: 12px; font-size: calc(13px * var(--text-scale)); }
 

@@ -123,7 +123,12 @@ public sealed record QuestRewardList(int Flag, IReadOnlyList<ChanceItem> Items);
 public sealed record QuestTarget(string? Monster, int? Item);
 
 /// <summary>A locale's gathering points, by rank and area.</summary>
-public sealed record GatherMap(int Map, string Name, IReadOnlyList<GatherRank> Ranks);
+public sealed record GatherMap(int Map, string Name, IReadOnlyList<GatherRank> Ranks)
+{
+    /// <summary>The name of every item its points can give, fishing spots included.</summary>
+    public IEnumerable<string> ItemNames =>
+        Ranks.SelectMany(r => r.Areas).SelectMany(a => a.Points).SelectMany(p => p.AllItems).Select(i => i.Name).Distinct();
+}
 
 public sealed record GatherRank(string Rank, IReadOnlyList<GatherArea> Areas);
 

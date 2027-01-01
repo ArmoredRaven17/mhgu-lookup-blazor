@@ -103,8 +103,7 @@
             Label: m.Name,
             Sub: string.Join(" · ", m.Ranks.Select(r => r.Rank.Replace(" Rank", ""))),
             // search a locale by what can be gathered there
-            Search: string.Join(' ', m.Ranks.SelectMany(r => r.Areas).SelectMany(a => a.Points).SelectMany(p => p.AllItems)
-                .Select(i => i.Name).Distinct())))
+            Search: string.Join(' ', m.ItemNames)))
             .ToList();
     });
 

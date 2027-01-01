@@ -298,6 +298,16 @@ public class AllDataTests
     }
 
     [Fact]
+    public void The_maps_and_the_item_sources_agree_on_what_can_be_gathered()
+    {
+        var names = DataFiles.Load("items.json", Ctx.ListItem).ToDictionary(i => i.Id.ToString(), i => i.Name);
+        var sources = DataFiles.Load("sources.json", Ctx.DictionaryStringListItemSource)
+            .Where(s => s.Value.Any(v => v.Kind is "Gathering" or "Fishing")).Select(s => names[s.Key]);
+        var gathered = DataFiles.Load("gathering.json", Ctx.ListGatherMap).SelectMany(m => m.ItemNames).Distinct();
+        Assert.Equal(sources.Order(StringComparer.Ordinal), gathered.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Every_gathering_point_but_one_fishing_spot_is_on_the_maps()
     {
         var points = DataFiles.Load("gathering.json", Ctx.ListGatherMap)

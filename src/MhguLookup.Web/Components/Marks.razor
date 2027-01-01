@@ -1,0 +1,14 @@
+@* Small marks after a name, each explained on hover. *@
+
+@foreach (var m in Items)
+{
+    <img @key="m.Title" src="@m.Icon" alt="@m.Title" title="@m.Title" style="width: @Width; height: @Width; object-fit: contain; image-rendering: pixelated; flex-shrink: 0" />
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ListMark> Items { get; set; } = [];
+    /// <summary>The marks' size in pixels, before the text size setting.</summary>
+    [Parameter] public int Size { get; set; } = 13;
+
+    private string Width => $"calc({Size}px * var(--text-scale))";
+}

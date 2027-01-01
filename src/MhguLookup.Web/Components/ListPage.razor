@@ -85,6 +85,10 @@
                                 <span class="list-item-sub">@entry.Sub</span>
                             }
                         </span>
+                        @if (entry.Marks is { Count: > 0 } marks)
+                        {
+                            <span class="list-marks"><Marks Items="marks" /></span>
+                        }
                     </span>
                 </button>
             }

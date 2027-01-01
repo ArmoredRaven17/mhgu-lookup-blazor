@@ -19,6 +19,7 @@
         var path = $"items/{id}";
         <div @key="id" style="max-width: 900px">
             <DetailHeader Title="@item.Name" Icon="@Icons.ItemById(item.Id)">
+                <Marks Items="MarksOf(item)" Size="17" />
                 <BookmarkButton Bookmark="new Bookmark(Type, id, item.Name, path)" />
             </DetailHeader>
             <GameTextView Text="@item.Desc" Class="fs-14" Style="margin: 0 0 8px" />
@@ -88,11 +89,14 @@
     private const string SourcesTitle = "How to obtain";
     private const string TypesTitle = "Material Types";
     private const string AllSections = "all";
+    private const int BookOfCombos = 1;
 
     [Parameter] public string? Id { get; set; }
 
     private IReadOnlyList<Item> _items = [];
     private IReadOnlyList<ListEntry> _entries = [];
+    private HashSet<string> _gathered = [];      // the items a gathering point or fishing spot gives
+    private HashSet<int> _combined = [];         // the items a combination makes or takes
     private bool _ready;       // the first reads are done, so items can show
     private bool _loaded;      // every file was read
     private Dictionary<string, List<ItemSource>> _sources = [];
@@ -124,7 +128,11 @@
     // Listed in the file's order: by section and part, then the game's own sort order.
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
     {
+        var marks = Task.WhenAll(
+            Read(async () => _gathered = (await Data.Gathering()).SelectMany(m => m.ItemNames).ToHashSet()),
+            Read(async () => _combined = (await Data.Combos()).SelectMany(c => c.Ids).ToHashSet()));
         _items = await Data.Items();
+        await marks;   // with the list, so no mark appears late
         _sections = [(AllSections, "All items"), .. _items.Select(i => i.Section).Distinct().Select(s => (s, s))];
         SetSection(_section);
     });
@@ -135,7 +143,16 @@
         _section = section;
         var all = section == AllSections;
         _entries = _items.Where(i => all || i.Section == section)
-            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id), Group: all ? i.Section : null, Part: i.Part)).ToList();
+            .Select(i => new ListEntry(i.Id.ToString(), i.Name, Icon: Icons.ItemById(i.Id), Group: all ? i.Section : null, Part: i.Part, Marks: MarksOf(i))).ToList();
+    }
+
+    // As in the MHFU LookUp: a gathering point or fishing spot gives the item, and a combination makes or takes it.
+    private List<ListMark> MarksOf(Item item)
+    {
+        List<ListMark> marks = [];
+        if (_gathered.Contains(item.Name)) marks.Add(new("assets/Misc/gather_icon_green.png", "Gatherable"));
+        if (_combined.Contains(item.Id) && Icons.ItemById(BookOfCombos) is { } book) marks.Add(new(book, "Combinable"));
+        return marks;
     }
 
     // The sources, armor and weapon files are large, so they are only fetched once an item is open. Nothing of the item
