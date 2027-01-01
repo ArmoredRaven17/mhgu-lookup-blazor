@@ -35,14 +35,14 @@ public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
     /// <summary>The accent colour, as #RRGGBB.</summary>
     public string Accent => Appearance.ClampHex(store.Get(AccentKey) ?? Appearance.DefaultAccent);
 
-    /// <summary>The app's own icon.</summary>
-    public const string DefaultAppIcon = "app-icon.png";
+    /// <summary>Valstrax, the game's flagship monster. index.html names its icon too.</summary>
+    public const string DefaultAppIcon = "em086_00";
 
-    /// <summary>The id of the monster whose icon the app wears, or "" for the app's own.</summary>
-    public string AppIcon => store.Get(AppIconKey) ?? "";
+    /// <summary>The id of the monster whose icon the app wears.</summary>
+    public string AppIcon => store.Get(AppIconKey) is { Length: > 0 } id ? id : DefaultAppIcon;
 
     /// <summary>The icon by the app's title and on the browser tab.</summary>
-    public string AppIconSrc => icons.Monster(AppIcon) ?? DefaultAppIcon;
+    public string AppIconSrc => icons.Monster(AppIcon) ?? $"icons/monster/{DefaultAppIcon}.png";
 
     /// <summary>The Text Size choices: text only, not a page zoom, so the layout stays put.</summary>
     public static IReadOnlyList<(double Value, string Label)> TextScales { get; } =
@@ -91,7 +91,7 @@ public sealed class UiSettings(LocalStore store, Icons icons, IJSRuntime js)
     {
         SetSurface(Appearance.DefaultSurface);
         SetAccent(Appearance.DefaultAccent);
-        SetAppIcon("");
+        SetAppIcon(DefaultAppIcon);
         SetTextScale(1);
     }
 

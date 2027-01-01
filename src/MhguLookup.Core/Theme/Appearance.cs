@@ -9,7 +9,7 @@ public sealed record ColorPreset(string Key, string Name, string Window, string 
 /// <summary>The app's colour themes and the CSS variables each one sets. Ported from the desktop app's Appearance.cs.</summary>
 public static partial class Appearance
 {
-    public const string DefaultSurface = "silver";
+    public const string DefaultSurface = "steel";
     public const string DefaultAccent = "#C04040";
 
     public static IReadOnlyList<ColorPreset> Presets { get; } =

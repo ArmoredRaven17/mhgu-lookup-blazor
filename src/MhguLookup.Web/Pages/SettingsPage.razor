@@ -48,13 +48,13 @@
     private static readonly IReadOnlyList<Dropdown.Option> AccentOptions =
         Appearance.Presets.Select(p => new Dropdown.Option(p.Swatch, p.Name, p.Swatch)).ToList();
 
-    // The app's own icon, then the large monsters by name.
-    private IReadOnlyList<Dropdown.Option> _appIcons = [new("", "MHGU LookUp", Icon: UiSettings.DefaultAppIcon)];
+    // The large monsters, by name.
+    private IReadOnlyList<Dropdown.Option> _appIcons = [];
 
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
-        _appIcons = [.. _appIcons, .. (await Data.Monsters()).Monsters
+        _appIcons = (await Data.Monsters()).Monsters
             .Where(m => !m.Small).OrderBy(m => m.Name, StringComparer.Ordinal)
-            .Select(m => new Dropdown.Option(m.Id, m.Name, Icon: Icons.Monster(m.Id)))]);
+            .Select(m => new Dropdown.Option(m.Id, m.Name, Icon: Icons.Monster(m.Id))).ToList());
 
     // The saved accent, as one of the choices (the first when it matches none).
     private string AccentValue =>

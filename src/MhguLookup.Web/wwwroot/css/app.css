@@ -4,13 +4,13 @@
 
 /* ── Colours (the saved theme overrides these on start; see UiSettings.ApplySaved) ── */
 :root {
-  --bg:          #1E1E1F;
-  --bg-rgb:      30, 30, 31;
-  --panel:       #232324;
-  --panel-rgb:   35, 35, 36;
-  --surface:     #272728;
-  --surface-rgb: 39, 39, 40;
-  --border:      #444546;
+  --bg:          #1A1E22;
+  --bg-rgb:      26, 30, 34;
+  --panel:       #20242A;
+  --panel-rgb:   32, 36, 42;
+  --surface:     #22272C;
+  --surface-rgb: 34, 39, 44;
+  --border:      #3A434C;
   --accent:      #C04040;
   --accent-dim:  #903030;
   --header-bg:   rgba(192, 64, 64, 0.12);
