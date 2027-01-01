@@ -2,11 +2,26 @@
 @page "/veggieelder/{Id}"
 @inherits DataPage
 
-<PageTitle>@(Selected is { } s ? $"Veggie Elder: {_names[s.Map]}" : "Veggie Elder") · MHGU LookUp</PageTitle>
+<PageTitle>@(Title is { } title ? $"Veggie Elder: {title}" : "Veggie Elder") · MHGU LookUp</PageTitle>
 
-<ListPage Entries="_entries" Base="veggieelder" Selected="@Id" Loading="Loading" HasDetail="Selected is not null"
+<ListPage Entries="_entries" Base="veggieelder" Selected="@Id" Loading="Loading" HasDetail="Title is not null"
           Placeholder="Search locales or items…" EmptyText="@(Error ?? "Select a locale from the list.")">
-    @if (Selected is { } m)
+    @if (ShowsAll)
+    {
+        var path = $"veggieelder/{All}";
+        <div @key="All" style="max-width: 900px">
+            <DetailHeader Title="@AllLocales">
+                <BookmarkButton Bookmark="new Bookmark(Type, All, AllLocales, path)" />
+            </DetailHeader>
+            <Section Title="Trades">
+                @TradeTable(_everywhere)
+            </Section>
+            <Section Title="Notes">
+                <NotesBox Target="@(new NoteTarget(Type, All, AllLocales, "Veggie Elder", path))" />
+            </Section>
+        </div>
+    }
+    else if (Selected is { } m)
     {
         var id = m.Map.ToString();
         var name = _names[m.Map];
@@ -67,10 +82,6 @@
                 </div>
             </div>
 
-            <Section Title="Trades in Every Locale">
-                @TradeTable(_everywhere)
-            </Section>
-
             <Section Title="Notes">
                 <NotesBox Target="@(new NoteTarget(Type, id, name, "Veggie Elder", path))" />
             </Section>
@@ -80,6 +91,10 @@
 
 @code {
     private const string Type = "veggieelder";
+
+    // the entry for the trades he makes wherever he is
+    private const string All = "all";
+    private const string AllLocales = "All Locales";
 
     [Parameter] public string? Id { get; set; }
 
@@ -91,6 +106,10 @@
     private Dictionary<int, string> _items = [];
     private bool _night;
 
+    private bool ShowsAll => Id == All && _everywhere.Count > 0;
+
+    private string? Title => ShowsAll ? AllLocales : Selected is { } m ? _names[m.Map] : null;
+
     private ElderLocale? Selected => _maps.FirstOrDefault(m => m.Map.ToString() == Id);
 
     protected override Task OnInitializedAsync() => LoadAsync(async () =>
@@ -101,12 +120,14 @@
         _items = (await items).ToDictionary(i => i.Id, i => i.Name);
         var all = await elder;
         _everywhere = ElderTrades.Rows(all.Trades, _items);
-        _entries = all.Maps.Select(m => new ListEntry(
-            Key: m.Map.ToString(),
-            Label: _names[m.Map],
-            // search a locale by what he takes and gives there
-            Search: string.Join(' ', m.Trades.Concat(all.Trades).SelectMany(t => new[] { t.Ticket, t.Item })
-                .Concat(m.Gifts.Select(g => g.Item)).Distinct().Select(i => _items[i])))).ToList();
+        // an entry is found by what he takes and gives there
+        string Search(IEnumerable<ElderTrade> trades, IEnumerable<ElderGift> gifts) => string.Join(' ',
+            trades.SelectMany(t => new[] { t.Ticket, t.Item }).Concat(gifts.Select(g => g.Item)).Distinct().Select(i => _items[i]));
+        _entries =
+        [
+            new ListEntry(Key: All, Label: AllLocales, Search: Search(all.Trades, [])),
+            .. all.Maps.Select(m => new ListEntry(Key: m.Map.ToString(), Label: _names[m.Map], Search: Search(m.Trades, m.Gifts))),
+        ];
         _maps = all.Maps;
     });
 
