@@ -5,7 +5,7 @@
 
 <PageTitle>@(Selected?.Name ?? "Armor Sets") · MHGU LookUp</PageTitle>
 
-<ListPage Entries="_entries" Base="armor" Selected="@Id" Loading="Loading" HasDetail="Selected is not null" PanelWidth="240" ListCss="plain-list"
+<ListPage Entries="_entries" Base="armor" Selected="@Id" Loading="Loading" HasDetail="Selected is not null" PanelWidth="240" ListCss="mhfu-list"
           Placeholder="Search Armor Sets…" NoneText="No armor sets found." EmptyText="@(Error ?? "Select an armor set.")">
     <Tools>
         <p class="text-muted fs-10">Searches set, piece, skill &amp; activated skill</p>

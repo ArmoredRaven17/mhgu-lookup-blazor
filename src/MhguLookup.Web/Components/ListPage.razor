@@ -52,7 +52,8 @@
                 }
                 var id = JumpTo is null ? null : $"entry-{entry.Key}";
                 var css = entry.Key == Selected ? "list-item active" : "list-item";
-                var indent = $"padding-left: {IndentPx(entry, searching)}px";
+                // Only a row inside something is indented past the list's own padding.
+                var indent = entry.Tree || entry.Part is not null || entry.Indent > 0 ? $"padding-left: {IndentPx(entry, searching)}px" : null;
                 if (RowEnd is null)
                 {
                     <button @key="entry.Key" id="@id" class="@css" style="@indent" @onclick="() => Open(entry)">@Row(entry, searching)</button>

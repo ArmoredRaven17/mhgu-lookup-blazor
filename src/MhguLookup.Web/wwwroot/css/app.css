@@ -181,9 +181,9 @@ select.panel-input { padding: 4px 6px; font-size: calc(12px * var(--text-scale))
 .compact .list-item-row { gap: 4px; }
 .compact .tree-guides { margin: -3px 0; }
 /* Monsters and armor: as the MHFU LookUp lists them. */
-.plain-list .list-group { padding: 6px 10px 2px; text-transform: none; letter-spacing: normal; border-bottom: none; font-size: calc(12px * var(--text-scale)); }
-.plain-list .list-item { padding-block: 4px; }
-.plain-list .list-item-row { gap: 8px; }
+.mhfu-list .list-group { padding: 6px 10px 2px; text-transform: none; letter-spacing: normal; border-bottom: none; font-size: calc(12px * var(--text-scale)); }
+.mhfu-list .list-item { padding: 4px 10px; }
+.mhfu-list .list-item-row { gap: 8px; }
 input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }
 .list-empty { color: var(--muted); padding: 12px; font-size: calc(13px * var(--text-scale)); }
 
@@ -293,6 +293,9 @@ input[type='checkbox'] { min-height: 0; margin: 0; flex-shrink: 0; accent-color:
 }
 .segmented .on { background: var(--accent); color: #111; font-weight: 600; }
 .tools > p { width: 100%; }
+/* With the search box above them, as one block (the MHFU LookUp's armor sets). */
+.panel-bar.tools:has(> .segmented) { padding: 0 8px 6px; gap: 4px; border-bottom: none; }
+.tools:has(> .segmented) > select { padding-inline: 8px; }
 
 /* ── Armor ── */
 .armor-table th:nth-child(n+4), .armor-table td:nth-child(n+4), .skill-points th:not(:first-child), .skill-points td:not(:first-child) { text-align: right; }
